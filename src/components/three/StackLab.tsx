@@ -46,18 +46,17 @@ export default function StackLab({ data }: { readonly data: StackData }) {
     </button>
   );
   const closed = state.openGroup === null && state.selected === null && state.traced === null;
+  const groupOf = (block: number | null) =>
+    block === null ? state.openGroup : data.blocks[block].group;
   const picker = (key: "hovered" | "selected", label: string) => (
     <label>
       {label}{" "}
       <select
         value={state[key] ?? ""}
-        onChange={(event) =>
-          setState({
-            ...CLOSED,
-            openGroup: state.openGroup,
-            [key]: event.target.value === "" ? null : Number(event.target.value),
-          })
-        }
+        onChange={(event) => {
+          const block = event.target.value === "" ? null : Number(event.target.value);
+          setState({ ...CLOSED, openGroup: groupOf(block), [key]: block });
+        }}
       >
         <option value="">None</option>
         {data.blocks.map((block, index) =>
@@ -77,6 +76,10 @@ export default function StackLab({ data }: { readonly data: StackData }) {
             data={data}
             state={state}
             finish={shown}
+            onHover={(hovered) => setState((now) => ({ ...now, hovered }))}
+            onPick={(selected) =>
+              setState({ ...CLOSED, openGroup: groupOf(selected), selected })
+            }
             onRest={setStats}
             onFail={() => setFailed(true)}
           />

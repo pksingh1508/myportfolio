@@ -6,9 +6,12 @@ import type { StackData } from "../../lib/stack-data";
  */
 
 export type StackState = {
-  /** Layer opened by scroll, or null for the closed stack. */
+  /** Layer to open, or null for the closed stack. */
   readonly openGroup: number | null;
-  /** Block under the pointer. */
+  /**
+   * Block being pointed at. It lifts but never opens a layer by itself: that
+   * would move the stack out from under the pointer and end the hover.
+   */
   readonly hovered: number | null;
   /** Block the visitor picked. */
   readonly selected: number | null;
@@ -57,7 +60,7 @@ const GAP_UNTRACED = 0.5;
 const TRACE_REACH = 0.42;
 /** How much lower the hanging blocks make the object look. */
 const TRACE_DROP = 0.24;
-const HOVER_LIFT = 0.12;
+const HOVER_LIFT = 0.14;
 const SELECT_LIFT = 0.2;
 const NUDGE = 0.05;
 
@@ -91,8 +94,8 @@ export function restingSlots(data: StackData) {
 
 export function layoutStack(data: StackData, state: StackState): StackLayout {
   const project = data.projects.find((item) => item.slug === state.traced);
-  const picked = project ? null : (state.selected ?? state.hovered);
-  const open = project ? null : picked === null ? state.openGroup : data.blocks[picked].group;
+  const raisedIndex = project ? null : (state.hovered ?? state.selected);
+  const open = project ? null : state.openGroup;
   const lit = new Set(project?.blocks);
   const litGroups = new Set(project?.blocks.map((index) => data.blocks[index].group));
 
@@ -135,7 +138,10 @@ export function layoutStack(data: StackData, state: StackState): StackLayout {
       : block.used ? "base" : "unused";
     if (index === state.hovered) return { ...slot, lift: HOVER_LIFT, tone };
     // Neighbours in the same row make room for the raised block.
-    const raised = picked !== null && data.blocks[picked].group === block.group ? slots[picked] : null;
+    const raised =
+      raisedIndex !== null && data.blocks[raisedIndex].group === block.group
+        ? slots[raisedIndex]
+        : null;
     const nudge = raised && raised.row === slot.row ? Math.sign(slot.x - raised.x) * NUDGE : 0;
     return { x: slot.x + nudge, lift: 0, z: slot.z, tone };
   });
