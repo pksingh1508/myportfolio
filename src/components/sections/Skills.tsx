@@ -1,3 +1,4 @@
+import { buildStackData } from "../../lib/stack-data";
 import { experience, projects, skillGroups } from "../../constant/data";
 import type { Project } from "../../types/portfolio";
 import Container from "../layout/Container";
@@ -36,8 +37,8 @@ function collectEvidence(): Record<string, SkillEvidence[]> {
 export default function Skills() {
   return (
     <section id="skills" aria-labelledby="skills-heading">
-      <Container className="section-grid">
-        <SkillsIndex groups={skillGroups} evidence={collectEvidence()}>
+      <Container>
+        <SkillsIndex groups={skillGroups} evidence={collectEvidence()} stack={buildStackData()}>
           <Reveal className="section-heading" stagger>
             <p className="eyebrow">
               <DecodeText text="How I build" />

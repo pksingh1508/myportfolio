@@ -1,22 +1,13 @@
 "use client";
 
-import { useEffect, useId, useSyncExternalStore, type MouseEvent } from "react";
+import { useEffect, useId, type MouseEvent } from "react";
 import { THEME_COLORS, THEME_STORAGE_KEY, type ColorMode } from "../../lib/theme";
+import { readColorMode, useColorMode } from "../../lib/use-color-mode";
 
 /** Reveal length for the circular wipe, in milliseconds. */
 const REVEAL_MS = 720;
 /** Cross-fade length where view transitions are unavailable. */
 const FADE_MS = 420;
-
-const readMode = (): ColorMode =>
-  document.documentElement.dataset.mode === "dark" ? "dark" : "light";
-
-/** Re-render whenever <html data-mode> changes, from any source. */
-const subscribe = (notify: () => void) => {
-  const observer = new MutationObserver(notify);
-  observer.observe(document.documentElement, { attributeFilter: ["data-mode"] });
-  return () => observer.disconnect();
-};
 
 function applyMode(mode: ColorMode) {
   document.documentElement.dataset.mode = mode;
@@ -50,10 +41,10 @@ export default function ThemeToggle() {
   const maskId = useId();
   // The server cannot know the mode; render "unknown" there and on the
   // hydration pass, then read the real value.
-  const mode = useSyncExternalStore<ColorMode | null>(subscribe, readMode, () => null);
+  const mode = useColorMode();
 
   useEffect(() => {
-    applyMode(readMode());
+    applyMode(readColorMode());
     const system = window.matchMedia("(prefers-color-scheme: dark)");
     const onSystemChange = (event: MediaQueryListEvent) => {
       if (storedMode()) return;
@@ -64,7 +55,7 @@ export default function ThemeToggle() {
   }, []);
 
   const toggle = (event: MouseEvent<HTMLButtonElement>) => {
-    const next: ColorMode = readMode() === "dark" ? "light" : "dark";
+    const next: ColorMode = readColorMode() === "dark" ? "light" : "dark";
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {

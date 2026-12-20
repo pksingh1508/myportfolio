@@ -14,9 +14,9 @@ This document is required context for every agent working in this repository. Re
 
 ## Mission
 
-Build a simple, beautiful, animation-rich personal portfolio that presents the owner's strongest work with clarity and demonstrates advanced front-end craft through GSAP, Three.js, WebGPU, and progressive enhancement.
+Build a simple, beautiful, animation-rich personal portfolio that presents the owner's strongest work with clarity and demonstrates advanced front-end craft through GSAP, Three.js, and progressive enhancement.
 
-The experience is called **Orbital Archive** internally. Its memorable visual is an original spatial archive of project frames orbiting a central monolith. The archive begins in the hero, transforms through the selected-work story, and resolves into the personal mark near the contact finale. The rest of the page remains calm, typographic, and evidence-led.
+Its memorable visual is **The Stack** (owner decision, 2026-12-20; it replaces the earlier Orbital Archive idea): an exploded 3D stack in the Skills section, one plate per skill group and one labelled block per skill, opened layer by layer by scrolling. The rest of the page remains calm, typographic, and evidence-led. `3d.md` holds its plan, rules, and build phases.
 
 This is not a clone of SpaceFS. The reference contributes principles—white-space discipline, typographic scale, a fixed restrained header, media transforming through pinned scroll, and a dramatic dark chapter. Do not reuse Space branding, Finder compositions, copy, photography, or exact layouts.
 
@@ -40,8 +40,8 @@ Do not silently change the product direction. If a request requires a meaningful
 - Language: TypeScript in strict/no-emit mode.
 - Styling: Tailwind CSS v4 plus global CSS.
 - Package manager: pnpm `10.33.0`.
-- Current application: the Orbital Archive portfolio in `src/app` (homepage, `/work/[slug]` case studies, dev-only `/specimen`). On the homepage, `/work/[slug]` links open the case study in a project modal (owner request, 2026-10-29): the intercepted route `src/app/@modal/(.)work/[slug]` renders `ProjectSheet` inside `ProjectModal`, with its own URL, so Back closes it while a refresh, shared link, or no-JS click loads the full page. Interception applies to client navigations from any page, so the case-study page's previous/next links are plain anchors. The page and the modal share the case-study sections through `ProjectStory`. The homepage includes an About statement (`About`, from `profile.shortBio` and the current role), filling IA item 6. The "By the numbers" credibility strip was removed at the owner's request (2026-10-27); `impactMetrics` stays in the data model unused, and the strongest figures still appear on the selected-work cards and case studies.
-- Motion and 3D packages: `gsap`, `@gsap/react`, `motion`, and `three` (3D is limited to the dev-only specimen so far).
+- Current application: the portfolio in `src/app` (homepage, `/work/[slug]` case studies, dev-only `/specimen`). On the homepage, `/work/[slug]` links open the case study in a project modal (owner request, 2026-10-29): the intercepted route `src/app/@modal/(.)work/[slug]` renders `ProjectSheet` inside `ProjectModal`, with its own URL, so Back closes it while a refresh, shared link, or no-JS click loads the full page. Interception applies to client navigations from any page, so the case-study page's previous/next links are plain anchors. The page and the modal share the case-study sections through `ProjectStory`. The homepage includes an About statement (`About`, from `profile.shortBio` and the current role), filling IA item 6. The "By the numbers" credibility strip was removed at the owner's request (2026-10-27); `impactMetrics` stays in the data model unused, and the strongest figures still appear on the selected-work cards and case studies.
+- Motion and 3D packages: `gsap`, `@gsap/react`, `motion`, and `three` (The Stack, in the Skills section only; `/specimen` has the dev controls for it).
 
 Never assume APIs or conventions from older Next.js releases. Before modifying framework code, read the relevant guide under `node_modules/next/dist/docs/` as required by the generated block above.
 
@@ -50,7 +50,7 @@ Never assume APIs or conventions from older Next.js releases. Before modifying f
 - The first viewport must communicate the owner's name, role, specialization, and availability quickly.
 - Selected work is the center of the experience. Visual effects must reveal evidence rather than obscure it.
 - Personal/project claims must come from approved content. Never invent clients, employment, metrics, testimonials, education, awards, or links.
-- Core content and links must work without JavaScript, WebGPU, hover, precise scrolling, or animation.
+- Core content and links must work without JavaScript, WebGL, hover, precise scrolling, or animation.
 - Mobile, reduced motion, keyboard access, and renderer fallback are part of the feature, not end-stage polish.
 - The page must remain responsive and readable at `360×800`, `390×844`, `768×1024`, `1280×720`, `1440×900`, and short laptop viewports.
 - Every implementation step must build cleanly before the next step starts.
@@ -60,10 +60,10 @@ Never assume APIs or conventions from older Next.js releases. Before modifying f
 Homepage order:
 
 1. Fixed global navigation and skip link.
-2. Identity hero with the Orbital Archive.
+2. Identity hero with the project carousel.
 3. Quiet credibility/current-focus strip.
 4. Selected-work dark scrollytelling chapter.
-5. Capabilities / “How I build.”
+5. Skills with The Stack / “How I build.”
 6. About and working principles.
 7. Experience timeline.
 8. Experiments/playground when enough real material exists.
@@ -172,8 +172,7 @@ Richer motion (owner request, 2026-10-03): details adapted from vibrant.design r
 - ScrollTrigger owns the selected-work deck settle (`WorkStack`, after vibrant.design's gallery-stack motion): as the next card rises to its docking line, the covered card scales toward its top edge and a shade dims it. Triggers are measured from the stack's natural layout, never from the sticky cards. It also owns two scrubbed progress values: the About statement's word ink (`ScrollInk`) and the experience rail (`TimelineProgress`).
 - `DecodeText` owns the split-flap label decode: a requestAnimationFrame overlay only, while the real label keeps the layout and stays in the accessibility tree.
 - `PointerSpot` maps fine-pointer position to `--mx`/`--my`; CSS draws the light (dark-panel dot grids, project-card glare). `DotMatrix404` owns its 2D canvas and pauses off-screen.
-- Three.js owns ambient scene motion and rendering.
-- GSAP may animate named camera/group pose values for narrative transitions; the renderer consumes those values.
+- The Stack: ScrollTrigger only reports which skill group is active (`SkillsIndex`); springs in `stack-view.ts` (`src/lib/spring.ts`) move every block, plate, and the camera. It never moves on its own and stops drawing at rest. CSS owns the text beside it.
 - Do not add Motion/framer-motion to v1 unless a new requirement specifically needs its layout/presence/spring model. Never install legacy `framer-motion`; the current package would be `motion`.
 
 Rules:
@@ -191,36 +190,20 @@ Rules:
 - Reduced-motion mode removes hero assembly, ambient orbit, parallax, camera moves, and pinning while preserving state feedback.
 - Clean up every GSAP context, ScrollTrigger, observer, listener, and timeline on unmount.
 
-## Three.js/WebGPU contract
+## Three.js contract
 
-Use raw Three.js for the planned scene. The repository's `react-three-fiber` skill targets `@json-render/react-three-fiber` and is not the default architecture for this project.
+Use raw Three.js. The repository's `react-three-fiber` skill targets `@json-render/react-three-fiber` and is not the default architecture for this project.
 
-### Scene
-
-```text
-Scene
-├── PerspectiveCamera
-├── ArchiveRoot
-│   ├── CoreMonolith
-│   ├── ProjectFrame[]
-│   ├── OrbitLines
-│   └── optional instanced dust
-├── KeyLight
-├── FillLight
-└── RimLight
-```
-
-### Renderer
-
-- Use `WebGPURenderer` from `three/webgpu` with `setAnimationLoop()`.
-- The official renderer currently targets WebGPU and falls back to a WebGL 2 backend. Still provide a static poster if initialization fails.
-- Use node/TSL-compatible materials on the WebGPURenderer path. Do not introduce legacy `ShaderMaterial`, `onBeforeCompile`, or `EffectComposer` without first verifying current renderer support.
-- Dynamically import the 3D leaf component with SSR disabled.
+- Use `WebGLRenderer`, with named imports from `three` (owner decision, 2026-12-20). The WebGPU build was 109 KB larger gzipped and no faster for this scene. Never import `three/webgpu` or `* as THREE`: one such import anywhere puts all of Three.js in the shared chunks.
+- `stack-layout.ts` is pure: state in, resting positions out. `stack-view.ts` is the only file that touches the renderer. `StackStage` decides when to load it.
+- Dynamically import the scene with SSR disabled, when the section is near and the browser is idle.
+- The server renders a still of the closed stack (`public/images/stack/`), which stays for no JavaScript, Save-Data, no WebGL, or a lost context. Capture both stills again after changing the closed look, the camera, or the palettes.
+- Light theme uses the porcelain finish with ink for active blocks; dark uses graphite with white.
 - Keep the canvas supplementary to semantic HTML.
 
 ### Performance
 
-- Cap device pixel ratio at `2` desktop and `1–1.5` mobile.
+- Cap device pixel ratio at `2`. The Stack uses it on phones too: its canvas is small and labels blur at 1.5.
 - Reuse geometries/materials and instance repeated particles.
 - Prefer procedural geometry in v1; introduce GLB only if it materially improves the visual.
 - Avoid shadows by default. Limit lights and costly transparent/transmission materials.
@@ -238,7 +221,7 @@ Scene
 - Canvas must be marked decorative/supplementary as appropriate; duplicate all project identity and links in HTML.
 - Do not encode active state by color alone.
 - Respect `prefers-reduced-motion` in CSS, GSAP media contexts, ScrollTrigger setup, and Three.js loop behavior.
-- Keep content visible if JavaScript, images, WebGPU, WebGL, or animation initialization fails.
+- Keep content visible if JavaScript, images, WebGL, or animation initialization fails.
 - Never add autoplay audio. Video must be muted/inline when autoplaying, have a poster, and remain user-controllable.
 
 ## Content policy
@@ -261,7 +244,7 @@ Skills are stored in `.agents/skills`. Read the complete relevant `SKILL.md` and
 | Scroll reveals, parallax, sticky story | `scroll-animations` | Use the gate; do not animate every section or hijack scroll. |
 | GSAP pin/scrub/progress orchestration | `gsap-scrolltrigger` | Register once, scope/clean up in React, pin wrappers, use linear scroll mapping. |
 | Scene/camera/renderer/lifecycle | `threejs-fundamentals` | Required when changing core scene setup or transforms. |
-| WebGPU, materials, renderer integration, profiling | `threejs-webgl` | Read its optimization/material references for quality or performance changes. |
+| Materials, renderer integration, profiling | `threejs-webgl` | Read its optimization/material references for quality or performance changes. |
 | Procedural/object/pose animation | `threejs-animation` | Use frame delta, named poses, and pause off-screen work. |
 | Authored SVG logo/path animation | `svg-animations` | Use only if the personal mark is actually SVG-based. |
 | Motion library layouts/gestures | `motion` | Not planned for v1; use only after documenting why CSS/GSAP cannot own the interaction. |
@@ -281,8 +264,8 @@ Follow `implementation.md` in order. The condensed sequence is:
 6. Add accessible interaction states.
 7. Establish and test GSAP cleanup.
 8. Add the hero intro.
-9. Prototype and profile Three.js/WebGPU in isolation.
-10. Refine and integrate the archive.
+9. Prototype and profile Three.js in isolation.
+10. Refine and integrate The Stack.
 11. Enhance selected work with ScrollTrigger.
 12. Add only the remaining high-value motion.
 13. Complete case studies and metadata.
@@ -311,7 +294,7 @@ When motion changes:
 
 When Three.js changes:
 
-- Test default backend, forced WebGL 2, and static-poster failure paths.
+- Test the live scene and the still image: no WebGL, lost context, Save-Data, no JavaScript.
 - Check renderer draw calls, triangles, memory, and cleanup after repeated mount/unmount.
 - Test tab hiding and off-screen pause behavior.
 
@@ -331,7 +314,7 @@ The portfolio is done only when:
 - It clearly communicates identity, work, capability, and contact information.
 - Every published fact and link is verified.
 - The static page is complete before enhancement.
-- The Orbital Archive and selected-work sequence are original, purposeful, and performant.
-- JavaScript-off, reduced-motion, mobile, keyboard, no-WebGPU, forced-WebGL, and renderer-failure paths remain usable.
+- The Stack and selected-work sequence are original, purposeful, and performant.
+- JavaScript-off, reduced-motion, mobile, keyboard, no-WebGL, and renderer-failure paths remain usable.
 - No build, type, hydration, console, accessibility, broken-link, or cleanup defect is knowingly left behind.
 - The result reflects SpaceFS's restraint and pacing while remaining unmistakably this portfolio's own design.

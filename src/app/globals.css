@@ -2739,21 +2739,75 @@ html.js .project-carousel:not([data-live]) .project-carousel-window {
   }
 }
 
+/* Layout: the stage docks and the list scrolls past, beside it on wide
+   screens and underneath it on the rest. Stacked, it has to be flex: a grid
+   item only sticks within its own row. */
+.skills-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem clamp(2.5rem, 6vw, 5.5rem);
+}
+
+.skills-layout .section-heading {
+  position: static;
+}
+
+.skills-dock {
+  min-width: 0;
+}
+
+.skills-dock .stack-stage {
+  height: 19rem;
+}
+
 @media (min-width: 1024px) {
-  .skills-aside {
+  .skills-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .skills-layout .section-heading {
+    grid-column: 1 / -1;
+  }
+
+  .skills-dock {
     position: sticky;
-    top: calc(var(--header-height) + 2.5rem);
+    top: calc(var(--header-height) + 0.5rem);
   }
 
-  .skills-aside .section-heading {
-    position: static;
-  }
-
+  /* The readout keeps its room when empty, so the stage never moves. */
   .skills-readout {
-    margin-block-start: 2.25rem;
-    padding-block-start: 1.5rem;
-    max-width: 18rem;
+    min-height: 9.5rem;
+  }
+
+  .skills-readout-body {
+    padding-block-start: 1.25rem;
     border-top: 1px solid var(--color-line);
+  }
+
+  .skills-readout .skill-evidence {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.5rem;
+  }
+
+  .skills-dock .stack-stage {
+    height: clamp(16rem, calc(100svh - var(--header-height) - 12rem), 42rem);
+  }
+
+  .skills-layout .skill-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-content: start;
+  }
+
+  .skills-layout .row-index {
+    flex: 0 0 1.625rem;
+  }
+
+  .skills-layout .skill-row dd {
+    padding-inline-start: 2.375rem;
   }
 
   .skill-inline {
@@ -2763,6 +2817,66 @@ html.js .project-carousel:not([data-live]) .project-carousel-window {
   .skill-button[data-shown] {
     color: var(--color-ink);
     background-size: 100% 1px;
+  }
+}
+
+/* Scroll-linked (same range as LINKED_QUERY in SkillsIndex): rows are tall
+   enough to give each layer its moment. Not without JavaScript or a live
+   scene, where the extra height would be empty. */
+@media (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  html.js .skills-layout:not([data-still]) .skill-row {
+    align-content: start;
+    min-height: 30svh;
+  }
+
+  .skill-row dt {
+    transition: color var(--dur-base) var(--ease-out);
+  }
+
+  .skills-list[data-linked] .skill-row:not([data-active]) dt {
+    color: var(--color-graphite);
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  html.js .skills-layout:not([data-still]) .skill-row {
+    min-height: 38svh;
+    padding-block: 2.25rem;
+  }
+
+  html.js .skills-layout:not([data-still]) .skill-row dt {
+    font-size: 1.625rem;
+    letter-spacing: -0.035em;
+  }
+
+  html.js .skills-layout:not([data-still]) .skill-items {
+    font-size: 1.125rem;
+    line-height: 1.75;
+  }
+}
+
+@media (max-width: 1023px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  html.js .skills-layout:not([data-still]) .skills-dock {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-block-start: 2.5rem;
+    background: var(--color-paper);
+    box-shadow: 0 0 0 100vmax var(--color-paper);
+    clip-path: inset(0 -100vmax -1.5rem);
+  }
+
+  html.js .skills-layout:not([data-still]) .skills-dock::after {
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 1.5rem;
+    background: linear-gradient(var(--color-paper), transparent);
+    content: "";
+    pointer-events: none;
+  }
+
+  html.js .skills-layout:not([data-still]) .stack-stage {
+    height: 38svh;
   }
 }
 
@@ -4103,38 +4217,81 @@ html.js .project-carousel:not([data-live]) .project-carousel-window {
   }
 }
 
-/* ---- Dev-only specimen: isolated 3D stage -------------------------------------- */
+/* ---- The Stack (3D skills; 3d.md) ------------------------------------------ */
 
-.archive-stage {
+.stack-stage {
   position: relative;
   width: 100%;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border: 1px solid var(--color-night-line);
-  border-radius: var(--radius-lg);
-  background: #0d0d0d;
+  height: 100%;
+  overflow: clip;
+  container-type: size;
 }
 
-.archive-canvas {
+.stack-scene {
+  position: relative;
+  width: 100%;
+  height: 100%;
+}
+
+/* Still of the closed stack, sized so it lands exactly on the live one: both
+   fit the object by height, or by width below an aspect of 1.009. */
+.stack-poster {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  z-index: 1;
+  width: auto;
+  max-width: none;
+  height: min(100cqh, 100cqw / 1.009);
+  aspect-ratio: 1.6;
+  mask-image: linear-gradient(#000 92%, transparent);
+  transform: translate(-50%, -50%);
+  transition: opacity var(--dur-base) var(--ease-out);
+}
+
+[data-live] > .stack-poster {
+  opacity: 0;
+}
+
+.stack-poster[data-for="dark"],
+[data-mode="dark"] .stack-poster[data-for="light"] {
+  display: none;
+}
+
+[data-mode="dark"] .stack-poster[data-for="dark"] {
+  display: block;
+}
+
+.stack-canvas {
   position: absolute;
   inset: 0;
   display: block;
   width: 100%;
   height: 100%;
-  /* Decorative canvas: never captures scroll, touch, or keyboard focus. */
-  pointer-events: none;
 }
 
-.archive-poster {
-  width: 100%;
-  aspect-ratio: 4 / 3;
-  overflow: hidden;
-  border-radius: inherit;
-  background: #0d0d0d;
+/* Narrow stages crop the layers above and below the open one; fade the cut. */
+@media (max-width: 767px) {
+  .stack-canvas {
+    mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent);
+  }
 }
 
-.archive-poster svg {
-  display: block;
+/* Dev-only frame on /specimen, at the sizes the homepage will use. */
+.stack-lab {
+  display: grid;
+  gap: 1rem;
+}
+
+.stack-lab-frame {
+  width: min(100%, 46rem);
+  height: 40rem;
+  max-height: 78svh;
+  margin-inline: auto;
+}
+
+.stack-lab-frame[data-phone] {
+  width: min(100%, 22.375rem);
+  height: 20rem;
 }
 
 /* ---- One-shot scroll reveals ---------------------------------------------------- */

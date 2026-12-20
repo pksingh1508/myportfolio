@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Container from "../../components/layout/Container";
-import ArchiveLab from "../../components/motion/ArchiveLab";
 import MotionSelfTest from "../../components/motion/MotionSelfTest";
+import StackLab from "../../components/three/StackLab";
+import { buildStackData } from "../../lib/stack-data";
 import Divider from "../../components/ui/Divider";
 
 /*
@@ -33,7 +34,7 @@ export default function SpecimenPage() {
     <main id="main-content">
       <Container>
         <p className="mono">Dev-only specimen — remove before launch</p>
-        <h1 className="display">Orbital Archive specimen</h1>
+        <h1 className="display">Design specimen</h1>
         <p>
           Geist carries display and body copy; Geist Mono is reserved for
           small numeric indices where fixed-width alignment is functional.
@@ -46,6 +47,13 @@ export default function SpecimenPage() {
             Secondary control
           </a>
         </p>
+      </Container>
+
+      <Container>
+        <section id="stack" aria-labelledby="stack-heading">
+          <h2 id="stack-heading">The Stack</h2>
+          <StackLab data={buildStackData()} />
+        </section>
       </Container>
 
       <Container>
@@ -96,19 +104,6 @@ export default function SpecimenPage() {
         <section aria-labelledby="motion-heading">
           <h2 id="motion-heading">Motion runtime self-test</h2>
           <MotionSelfTest />
-        </section>
-      </Container>
-
-      <Container>
-        <Divider />
-        <section aria-labelledby="archive-heading">
-          <h2 id="archive-heading">Isolated archive prototype</h2>
-          <p>
-            Procedural monolith, three project frames, one orbit line, and
-            instanced dust. Switch backends to verify each path; the poster
-            holds the same box while loading or on failure.
-          </p>
-          <ArchiveLab />
         </section>
       </Container>
 
