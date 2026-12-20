@@ -1,0 +1,74 @@
+"use client";
+
+import { useEffect, useRef } from "react";
+import type { StackData } from "../../lib/stack-data";
+import { useReducedMotionPreference } from "../../lib/use-reduced-motion";
+import { CLOSED, type StackState } from "./stack-layout";
+import type { StackFinish } from "./stack-palette";
+import { createStackView, type StackStats, type StackView } from "./stack-view";
+
+type StackSceneProps = {
+  readonly data: StackData;
+  readonly state: StackState;
+  readonly finish: StackFinish;
+  readonly onRest?: (stats: StackStats) => void;
+  /** The closed stack is drawn and about to follow `state`. */
+  readonly onReady?: () => void;
+  readonly onFail?: () => void;
+};
+
+/** React's side of the stack: mounts the view and hands it new state. */
+export default function StackScene({ data, state, finish, onRest, onReady, onFail }: StackSceneProps) {
+  const host = useRef<HTMLDivElement>(null);
+  const view = useRef<StackView | null>(null);
+  const reducedMotion = useReducedMotionPreference();
+  // Read by the async setup, which can finish after the props have moved on.
+  const latest = useRef({ state, finish, reducedMotion, onRest, onReady, onFail });
+
+  useEffect(() => {
+    latest.current = { state, finish, reducedMotion, onRest, onReady, onFail };
+  });
+
+  useEffect(() => {
+    const element = host.current;
+    if (!element) return;
+    let cancelled = false;
+    const initial = { ...latest.current };
+    createStackView(element, {
+      data,
+      state: CLOSED,
+      finish: initial.finish,
+      reducedMotion: initial.reducedMotion,
+      onRest: (stats) => latest.current.onRest?.(stats),
+      onFail: () => latest.current.onFail?.(),
+    }).then(
+      (created) => {
+        if (cancelled) {
+          created.dispose();
+          return;
+        }
+        view.current = created;
+        const now = latest.current;
+        if (now.reducedMotion !== initial.reducedMotion) created.setReducedMotion(now.reducedMotion);
+        if (now.finish !== initial.finish) created.setFinish(now.finish);
+        now.onReady?.();
+        // Always starts shut, to match the still image it replaces.
+        if (now.state !== CLOSED) created.setState(now.state);
+      },
+      () => {
+        if (!cancelled) latest.current.onFail?.();
+      },
+    );
+    return () => {
+      cancelled = true;
+      view.current?.dispose();
+      view.current = null;
+    };
+  }, [data]);
+
+  useEffect(() => view.current?.setReducedMotion(reducedMotion), [reducedMotion]);
+  useEffect(() => view.current?.setFinish(finish), [finish]);
+  useEffect(() => view.current?.setState(state), [state]);
+
+  return <div ref={host} className="stack-scene" />;
+}

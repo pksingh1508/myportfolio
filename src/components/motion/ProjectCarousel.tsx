@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { ArrowIcon } from "../ui/Icons";
 import { useReducedMotionPreference } from "../../lib/use-reduced-motion";
+import { smoothDamp, type Spring } from "../../lib/spring";
 
 type CarouselImage = {
   readonly src: string;
@@ -56,23 +57,6 @@ const COAST_SAMPLES = 120;
 
 const easeOut = (progress: number) => 1 - (1 - Math.max(0, Math.min(1, progress))) ** 3;
 const wrapAngle = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
-
-type Spring = { velocity: number };
-
-/**
- * Critically damped smoothing (Game Programming Gems 4, §1.10). `spring`
- * carries the rate of change between frames, so retiming the spring (rise,
- * fall, brake) never produces a jolt, and any frame interval is stable.
- */
-function smoothDamp(current: number, target: number, spring: Spring, smoothTime: number, dt: number) {
-  const omega = 2 / smoothTime;
-  const k = omega * dt;
-  const decay = 1 / (1 + k + 0.48 * k * k + 0.235 * k * k * k);
-  const change = current - target;
-  const temp = (spring.velocity + omega * change) * dt;
-  spring.velocity = (spring.velocity - omega * temp) * decay;
-  return target + (change + temp) * decay;
-}
 
 /**
  * Stacking rank of a card, constant while it crosses the screen. Each card
