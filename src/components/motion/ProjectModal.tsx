@@ -55,6 +55,20 @@ function waitForRemoval(element: Element, timeout: number) {
 }
 
 /**
+ * The deck frame a closing shot can fly back to: on screen and not buried
+ * under the next card. Otherwise the shot leaves with the panel, so it never
+ * flies off-screen (opened from the hero, or after stepping to another project).
+ */
+function landingFrame(slug: string) {
+  const frame = document.querySelector<HTMLElement>(`.deck-shot[data-slug="${CSS.escape(slug)}"]`);
+  if (!frame) return null;
+  const box = frame.getBoundingClientRect();
+  if (box.bottom < box.height * 0.5 || box.top > window.innerHeight - box.height * 0.5) return null;
+  const cover = frame.closest(".stack-slot")?.nextElementSibling?.getBoundingClientRect();
+  return cover && cover.top < box.top + box.height / 2 ? null : frame;
+}
+
+/**
  * Dialog shell for the intercepted `/work/[slug]` route: the project opens
  * over the homepage with its own URL, Back closes it, and a refresh or a
  * shared link loads the full case-study page instead.
@@ -90,7 +104,7 @@ export default function ProjectModal({ slug, title, labelledBy, children }: Proj
     closing.current = true;
     const scrim = scrimRef.current;
     const panel = panelRef.current;
-    const shot = panel?.querySelector<HTMLElement>(".sheet-shot");
+    const shot = landingFrame(slug) ? panel?.querySelector<HTMLElement>(".sheet-shot") : null;
     if (
       typeof document.startViewTransition !== "function" ||
       window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
@@ -106,16 +120,12 @@ export default function ProjectModal({ slug, title, labelledBy, children }: Proj
       nameForTransition(panel, "project-modal-panel", "modal-panel-out"),
       ...(shot ? [nameForTransition(shot, shotName, "morph")] : []),
     ];
-    const landing = () =>
-      document.querySelector<HTMLElement>(
-        `.deck-shot[data-slug="${CSS.escape(slug)}"]:not([data-lifted])`,
-      );
     const transition = document.startViewTransition(async () => {
       router.back();
       await waitForRemoval(panel, COMMIT_TIMEOUT);
       undo.forEach((restore) => restore());
-      const card = landing();
-      if (card) undo.push(nameForTransition(card, shotName, "morph"));
+      const card = shot ? landingFrame(slug) : null;
+      if (card && !card.hasAttribute("data-lifted")) undo.push(nameForTransition(card, shotName, "morph"));
     });
     void transition.finished.finally(() => {
       undo.forEach((restore) => restore());
@@ -206,6 +216,7 @@ export default function ProjectModal({ slug, title, labelledBy, children }: Proj
         name="project-modal-panel"
         enter="modal-panel-in"
         exit="modal-panel-out"
+        share="modal-panel-swap"
         default="none"
       >
         <div

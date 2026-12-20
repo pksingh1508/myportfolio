@@ -1,7 +1,7 @@
 "use client";
 
 import { ViewTransition, type ReactNode } from "react";
-import { PROJECT_OPEN, projectShotName } from "../../lib/view-transitions";
+import { PROJECT_OPEN, PROJECT_SWAP, projectShotName } from "../../lib/view-transitions";
 
 type SharedShotProps = {
   readonly slug: string;
@@ -10,7 +10,8 @@ type SharedShotProps = {
    * Morph on every transition that pairs this shot, not only PROJECT_OPEN.
    * The selected-work card and the project modal use it, so the frame also
    * flies when the hero carousel or the experience timeline opens the
-   * modal, whose links carry no transition type.
+   * modal, whose links carry no transition type. Stepping to the next project
+   * inside the modal (PROJECT_SWAP) is the exception: no frame flies.
    */
   readonly always?: boolean;
 };
@@ -31,7 +32,7 @@ export default function SharedShot({ slug, children, always = false }: SharedSho
   return (
     <ViewTransition
       name={projectShotName(slug)}
-      share={always ? "morph" : { [PROJECT_OPEN]: "morph", default: "none" }}
+      share={always ? { [PROJECT_SWAP]: "none", default: "morph" } : { [PROJECT_OPEN]: "morph", default: "none" }}
       default="none"
       onShare={() => {
         const shot = document.querySelector(`[data-shot="${CSS.escape(slug)}"]`);

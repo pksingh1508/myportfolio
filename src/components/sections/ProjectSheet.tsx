@@ -1,3 +1,6 @@
+import Link from "next/link";
+import { projects } from "../../constant/data";
+import { PROJECT_SWAP } from "../../lib/view-transitions";
 import type { Project } from "../../types/portfolio";
 import SharedShot from "../motion/SharedShot";
 import { LinkArrow } from "../ui/SmartLink";
@@ -20,6 +23,9 @@ export const sheetTitleId = (slug: string) => `sheet-${slug}-title`;
  * `/work/[slug]` would be intercepted into this modal again.
  */
 export default function ProjectSheet({ project }: { readonly project: Project }) {
+  const index = projects.findIndex((item) => item.slug === project.slug);
+  // Past the last project the modal starts over, so it never dead-ends.
+  const next = projects[(index + 1) % projects.length];
   return (
     <article className="sheet">
       <header className="sheet-head">
@@ -91,6 +97,21 @@ export default function ProjectSheet({ project }: { readonly project: Project })
       ) : null}
 
       <ProjectStory project={project} level={3} idPrefix={`sheet-${project.slug}`} />
+
+      {/* `replace` keeps one history entry, so Back still closes the modal. */}
+      <nav aria-label="Next project" className="sheet-next">
+        <Link
+          href={`/work/${next.slug}`}
+          replace
+          scroll={false}
+          transitionTypes={[PROJECT_SWAP]}
+          className="sheet-next-link"
+        >
+          <span className="project-nav-label">Next project</span>
+          <span className="sheet-next-title">{next.title}</span>
+          <LinkArrow direction="right" />
+        </Link>
+      </nav>
     </article>
   );
 }

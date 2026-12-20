@@ -7,15 +7,22 @@ import type {
 
 export type { PortfolioData } from "../types/portfolio";
 
+/**
+ * ImageKit serves a 1920px WebP instead of the multi-megapixel original:
+ * the largest frame needs about 1800px, and the Next image optimizer gives
+ * up (HTTP 500, an empty frame) when a cold original takes over 7 seconds.
+ */
+const SHOT_BASE = "https://ik.imagekit.io/eucareerserwis/tr:w-1920,f-webp,q-90/Portfolio";
+
 /** Project screenshots served from ImageKit. Single source of truth for every `<Image>` in the site. */
 export const projectImages = {
-  eucareerserwis: "https://ik.imagekit.io/eucareerserwis/Portfolio/eucareerserwis.png",
-  eucrm: "https://ik.imagekit.io/eucareerserwis/Portfolio/eucrm.png",
-  euprimeserwis: "https://ik.imagekit.io/eucareerserwis/Portfolio/euprimeserwis.png",
-  euworksupport: "https://ik.imagekit.io/eucareerserwis/Portfolio/euworksupport.png",
-  hackathonwallah: "https://ik.imagekit.io/eucareerserwis/Portfolio/hackathonwallah.png",
-  invoice: "https://ik.imagekit.io/eucareerserwis/Portfolio/invoice.png",
-  learnifi: "https://ik.imagekit.io/eucareerserwis/Portfolio/learnifi.png",
+  eucareerserwis: `${SHOT_BASE}/eucareerserwis.png`,
+  eucrm: `${SHOT_BASE}/eucrm.png`,
+  euprimeserwis: `${SHOT_BASE}/euprimeserwis.png`,
+  euworksupport: `${SHOT_BASE}/euworksupport.png`,
+  hackathonwallah: `${SHOT_BASE}/hackathonwallah.png`,
+  invoice: `${SHOT_BASE}/invoice.png`,
+  learnifi: `${SHOT_BASE}/learnifi.png`,
 } as const;
 
 const contactLinks = {
@@ -59,7 +66,7 @@ const contactLinks = {
  */
 export const portfolioData = {
   site: {
-    title: "Pawan Kumar - Software Development Engineer",
+    title: "Pawan Kumar – Software Development Engineer",
     description:
       "Portfolio of Pawan Kumar, a software development engineer building full-stack web platforms and cross-platform mobile applications.",
     // Production domain unknown (Step 0/14 decision). Absolute-URL metadata
@@ -210,13 +217,13 @@ export const portfolioData = {
     {
       id: "recovery-law-group",
       company: "Recovery Law Group",
-      role: "Software Development Engineer - Call Operations",
+      role: "Software Development Engineer – Call Operations",
       engagementType: "Employment",
       workplace: "Remote",
       period: {
         start: "2026-01",
         end: null,
-        label: "Jan 2026 - Present",
+        label: "Jan 2026 – Present",
       },
       techStack: ["Laravel", "PHP", "SQL", "Redis", "Twilio", "Pusher"],
       highlights: [
@@ -236,7 +243,7 @@ export const portfolioData = {
       period: {
         start: "2025-07",
         end: "2025-12",
-        label: "Jul 2025 - Dec 2025",
+        label: "Jul 2025 – Dec 2025",
       },
       techStack: [
         "Next.js",
@@ -366,7 +373,7 @@ export const portfolioData = {
       category: "Full-stack web",
       status: "Live",
       date: "2025-07",
-      dateLabel: "Jul 2025 - Dec 2025",
+      dateLabel: "Jul 2025 – Dec 2025",
       role: "Freelance Software Development Engineer",
       summary:
         "A full-stack immigration and employment platform connecting candidates with legal non-skilled jobs across Europe.",
@@ -519,7 +526,7 @@ export const portfolioData = {
       category: "Full-stack web",
       status: "Live",
       date: "2025-07",
-      dateLabel: "Jul 2025 - Dec 2025",
+      dateLabel: "Jul 2025 – Dec 2025",
       role: "Freelance Software Development Engineer",
       summary:
         "A full-stack immigration and employment platform connecting candidates with legal work opportunities across Europe.",
@@ -558,7 +565,7 @@ export const portfolioData = {
     },
     {
       slug: "crm-lead-management",
-      title: "CRM - Lead Management",
+      title: "CRM – Lead Management",
       category: "Full-stack web",
       status: "Live",
       date: "2026-01",
@@ -638,7 +645,7 @@ export const portfolioData = {
       period: {
         startYear: 2024,
         endYear: 2026,
-        label: "2024 - 2026",
+        label: "2024 – 2026",
       },
     },
     {
@@ -649,7 +656,7 @@ export const portfolioData = {
       period: {
         startYear: 2021,
         endYear: 2024,
-        label: "2021 - 2024",
+        label: "2021 – 2024",
       },
     },
     {
@@ -660,7 +667,7 @@ export const portfolioData = {
       period: {
         startYear: 2019,
         endYear: 2021,
-        label: "2019 - 2021",
+        label: "2019 – 2021",
       },
     },
     {
@@ -671,13 +678,13 @@ export const portfolioData = {
       period: {
         startYear: 2017,
         endYear: 2019,
-        label: "2017 - 2019",
+        label: "2017 – 2019",
       },
     },
   ],
 
   contact: {
-    heading: "Have a product worth building? Let's talk.",
+    heading: "Have a product worth building? Let’s talk.",
     body: "Reach out to discuss full-stack web platforms, mobile applications, and software engineering opportunities.",
     primaryAction: contactLinks.email,
   },
@@ -749,7 +756,7 @@ assertAccessibleProjectMedia(projects);
  */
 export const heroCarouselImages = [
   { src: projectImages.eucareerserwis, alt: "", width: 3208, height: 1912, href: "/work/eu-career-serwis", title: "EU Career Serwis" },
-  { src: projectImages.eucrm, alt: "", width: 3420, height: 1914, href: "/work/crm-lead-management", title: "CRM - Lead Management" },
+  { src: projectImages.eucrm, alt: "", width: 3420, height: 1914, href: "/work/crm-lead-management", title: "CRM – Lead Management" },
   { src: projectImages.euprimeserwis, alt: "", width: 2972, height: 1920, href: "/work/eu-prime-serwis", title: "EU Prime Serwis" },
   { src: projectImages.euworksupport, alt: "", width: 3272, height: 1916, href: "/work/eu-work-support", title: "EU Work Support" },
   { src: projectImages.invoice, alt: "", width: 3400, height: 1914, href: "/work/invoice-generator", title: "Invoice Generator" },

@@ -1,11 +1,19 @@
 import type { CSSProperties } from "react";
 import { profile, heroCarouselImages } from "../../constant/data";
+import { shotPreview } from "../../constant/shot-previews";
 import Container from "../layout/Container";
 import SmartLink from "../ui/SmartLink";
+import NoBreak from "../ui/NoBreak";
 import ProjectCarousel from "../motion/ProjectCarousel";
 
 /** Stagger slot for the CSS page-load entrance (see `.intro` in globals.css). */
 const step = (index: number) => ({ "--i": index }) as CSSProperties;
+
+// Built here so the previews and the data model stay out of the client bundle.
+const carouselImages = heroCarouselImages.map((image) => ({
+  ...image,
+  preview: shotPreview(image.src),
+}));
 
 /**
  * Identity and a scroll-responsive circular fan of project previews. The
@@ -33,7 +41,7 @@ export default function Hero() {
             </span>
           </h1>
           <p className="hero-bio intro" style={step(3)}>
-            {profile.heroDescription}
+            <NoBreak text={profile.heroDescription} />
           </p>
           <p className="btn-row intro" style={step(4)}>
             <SmartLink href="/#work" className="btn btn-primary" arrow="down">
@@ -44,7 +52,7 @@ export default function Hero() {
             </SmartLink>
           </p>
         </div>
-        <ProjectCarousel images={heroCarouselImages} />
+        <ProjectCarousel images={carouselImages} />
       </Container>
     </section>
   );
