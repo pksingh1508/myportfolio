@@ -221,7 +221,6 @@ export default function HeaderState({ children }: HeaderStateProps) {
       data-scrolled="false"
       data-nav={home ? "center" : "split"}
       className="site-header"
-      style={{ viewTransitionName: "site-header" }}
     >
       {children}
     </header>

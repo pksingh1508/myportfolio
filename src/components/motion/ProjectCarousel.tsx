@@ -3,6 +3,7 @@
 import Image from "next/image";
 import Link from "next/link";
 import { useEffect, useRef } from "react";
+import { ArrowIcon } from "../ui/Icons";
 import { useReducedMotionPreference } from "../../lib/use-reduced-motion";
 
 type CarouselImage = {
@@ -12,6 +13,8 @@ type CarouselImage = {
   readonly height: number;
   readonly href: string;
   readonly title: string;
+  /** CSS `background-image` shown under the screenshot until it loads. */
+  readonly preview?: string;
 };
 
 const SLOT_COUNT = 10;
@@ -35,6 +38,8 @@ const LAUNCH_DRIVE = 1.2; // the entrance's opening flick (~0.95 rad/s)
 const RISE = 0.22;
 const FALL = 0.9;
 const BRAKE = 0.2;
+// Keyboard focus turns the fan until the focused card faces the reader.
+const SEEK = 0.22;
 // Leaving one card for an overlapping neighbour must not release the brake.
 const HOVER_RELEASE_DELAY = 120;
 const ENTRANCE_DELAY = 0.8;
@@ -77,6 +82,9 @@ function cardPose(angle: number, radiusScale = 1, scale = 1) {
  * A circular fan entering from the right. It idles at a steady spin and
  * native scrolling drives it like a flywheel; hovering or focusing a card
  * brakes it to rest and leaving lets it pick back up from that state.
+ * Keyboard focus also turns the focused card to the front, so focus is never
+ * on a card that sits off-screen. Slots past the first lap repeat projects,
+ * so they stay clickable but leave the tab order and accessibility tree.
  */
 export default function ProjectCarousel({ images }: { readonly images: readonly CarouselImage[] }) {
   const stage = useRef<HTMLDivElement>(null);
@@ -91,11 +99,25 @@ export default function ProjectCarousel({ images }: { readonly images: readonly 
     // client owns the cards, so the still pose never flashes before the
     // entrance. Reduced motion keeps the still pose.
     const goLive = () => element.setAttribute("data-live", "");
+    const cards = Array.from(element.querySelectorAll<HTMLElement>(".project-carousel-card"));
+    /** The card keyboard focus is on, or -1 for pointer focus and none. */
+    const keyboardCard = () => cards.findIndex(card => card.matches(":focus-visible"));
     if (reducedMotion || images.length === 0) {
       goLive();
-      return;
+      // The still pose steps straight to the focused card.
+      const onStillFocus = () => {
+        const index = keyboardCard();
+        if (index < 0) return;
+        phase.current = Math.PI - index * TURN / SLOT_COUNT;
+        cards.forEach((card, slot) => {
+          const pose = cardPose(phase.current + slot * TURN / SLOT_COUNT);
+          card.style.transform = pose.transform;
+          card.style.zIndex = String(pose.zIndex);
+        });
+      };
+      element.addEventListener("focusin", onStillFocus);
+      return () => element.removeEventListener("focusin", onStillFocus);
     }
-    const cards = Array.from(element.querySelectorAll<HTMLElement>(".project-carousel-card"));
     const finePointer = window.matchMedia("(hover: hover) and (pointer: fine)");
     const entrance = !entered.current && window.scrollY < window.innerHeight * 0.5;
     entered.current = true;
@@ -120,6 +142,8 @@ export default function ProjectCarousel({ images }: { readonly images: readonly 
     let drive = 0;
     let speed = IDLE_SPEED;
     const spring: Spring = { velocity: 0 };
+    const seekSpring: Spring = { velocity: 0 };
+    let seeking = keyboardCard();
     // `away`: the loop stopped because the fan left view (or never started).
     // `resting`: the brake brought it fully to rest under a hover or focus.
     let away = true;
@@ -179,6 +203,21 @@ export default function ProjectCarousel({ images }: { readonly images: readonly 
       }
       drive *= Math.exp(-DRIVE_DECAY * elapsed);
       const hold = held();
+      if (hold && seeking >= 0) {
+        const gap = wrapAngle(Math.PI - seeking * TURN / SLOT_COUNT - phase.current);
+        const left = smoothDamp(-gap, 0, seekSpring, SEEK, elapsed);
+        phase.current += gap + left;
+        speed = 0;
+        spring.velocity = 0;
+        drive = 0;
+        draw();
+        if (Math.abs(left) < 5e-4 && Math.abs(seekSpring.velocity) < 5e-3) {
+          resting = true;
+          return;
+        }
+        frame = requestAnimationFrame(tick);
+        return;
+      }
       // tanh saturates the boost softly instead of clipping it at a corner.
       const target = hold ? 0 : IDLE_SPEED + MAX_BOOST * Math.tanh(drive / MAX_BOOST);
       const smoothTime = hold ? BRAKE : target > speed ? RISE : FALL;
@@ -230,8 +269,17 @@ export default function ProjectCarousel({ images }: { readonly images: readonly 
         sync();
       }, HOVER_RELEASE_DELAY);
     };
-    const onFocus = () => { focused = true; sync(); };
-    const onBlur = () => { focused = false; sync(); };
+    const onFocus = () => {
+      focused = true;
+      seeking = keyboardCard();
+      if (seeking >= 0) {
+        // Carry the current spin into the turn, so it never jolts.
+        if (speed !== 0) seekSpring.velocity = -speed;
+        resting = false;
+      }
+      sync();
+    };
+    const onBlur = () => { focused = false; seeking = -1; sync(); };
     const onPointerChange = () => {
       window.clearTimeout(releaseTimer);
       hovering = false;
@@ -279,10 +327,15 @@ export default function ProjectCarousel({ images }: { readonly images: readonly 
       <div className="project-carousel-window">
         {Array.from({ length: SLOT_COUNT }, (_, index) => {
           const image = images[index % images.length];
+          const repeat = index >= images.length;
           return (
-            <Link className="project-carousel-card" key={index} href={image.href} aria-label={`Open the ${image.title} case study`} style={cardPose(Math.PI + index * TURN / SLOT_COUNT)}>
-              <div className="project-carousel-surface">
+            <Link className="project-carousel-card" key={index} href={image.href} scroll={false} tabIndex={repeat ? -1 : undefined} aria-hidden={repeat || undefined} aria-label={`Open the ${image.title} case study`} style={cardPose(Math.PI + index * TURN / SLOT_COUNT)}>
+              <div className="project-carousel-surface" style={{ backgroundImage: image.preview }}>
                 <Image src={image.src} alt="" width={image.width} height={image.height} loading="eager" fetchPriority="low" sizes="(max-width: 767px) 200px, (max-width: 1023px) 250px, (max-height: 740px) 250px, (max-height: 1000px) 340px, 431px" />
+                <span className="project-carousel-caption" aria-hidden="true">
+                  {image.title}
+                  <ArrowIcon direction="up-right" />
+                </span>
               </div>
             </Link>
           );

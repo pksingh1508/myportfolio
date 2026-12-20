@@ -6,7 +6,7 @@ import { gsap, ScrollTrigger, useGSAP, markersEnabled } from "./scroll";
 /** Scale a card settles to once the next card covers it. */
 const SETTLED_SCALE = 0.94;
 /** Darkness of the shade over a fully covered card. */
-const SETTLED_SHADE = 0.6;
+const SETTLED_SHADE = 0.5;
 /**
  * Where the sticky deck is on: the CSS in globals.css ("The deck") uses the
  * same two ranges, tall desktops and phones/tablets tall enough for a card

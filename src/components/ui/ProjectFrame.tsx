@@ -1,5 +1,6 @@
 import Image from "next/image";
 import type { CSSProperties } from "react";
+import { shotPreview } from "../../constant/shot-previews";
 import type { Project } from "../../types/portfolio";
 
 /**
@@ -81,7 +82,12 @@ export default function ProjectFrame({
         <i />
         {live ? <span>{hostOf(live.href)}</span> : null}
       </div>
-      <div className="stack-view">{view}</div>
+      <div
+        className="stack-view"
+        style={image ? { backgroundImage: shotPreview(image.src) } : undefined}
+      >
+        {view}
+      </div>
     </div>
   );
 }

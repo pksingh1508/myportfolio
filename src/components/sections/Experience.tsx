@@ -3,6 +3,7 @@ import Container from "../layout/Container";
 import DecodeText from "../motion/DecodeText";
 import Reveal from "../motion/Reveal";
 import TimelineProgress from "../motion/TimelineProgress";
+import Figures from "../ui/Figures";
 import SmartLink from "../ui/SmartLink";
 
 /** Chronological experience timeline. Server Component. */
@@ -31,13 +32,12 @@ export default function Experience() {
                     <p className="timeline-period">{job.period.label}</p>
                     <h3>{job.role}</h3>
                     <p className="timeline-org">
-                      {job.company} <span aria-hidden="true">·</span>{" "}
-                      {job.engagementType} <span aria-hidden="true">·</span>{" "}
-                      {job.workplace}
+                      <span>{job.company}</span> <span>{job.engagementType}</span>{" "}
+                      <span>{job.workplace}</span>
                     </p>
                     <ul className="detail-list">
                       {job.highlights.map((highlight) => (
-                        <li key={highlight}>{highlight}</li>
+                        <li key={highlight}><Figures text={highlight} /></li>
                       ))}
                     </ul>
                     <ul className="tag-list" aria-label={`${job.company} stack`}>

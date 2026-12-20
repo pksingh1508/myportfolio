@@ -144,6 +144,15 @@ public/              optimized images, posters, models, textures, video, r√©sum√
 
 Avoid vague dumping grounds such as a giant `utils.ts`, `animations.ts`, or all-purpose client wrapper. A component owns its local animation unless multiple components genuinely share the behavior.
 
+### Craft details (design review, 2026-12-20)
+
+- Project screenshots come from ImageKit at 1920px (`SHOT_BASE` in `data.ts`). Full-size originals made the Next image optimizer time out and left empty frames. Each also has an inline 20px preview (`src/constant/shot-previews.ts`) under the image, so a slow or failed load never shows an empty frame. Add a preview with every new screenshot.
+- The header takes its `view-transition-name` only while a transition runs (`:active-view-transition`). A permanent name turns off the `backdrop-filter` of everything inside it.
+- `SkillsIndex` links each skill to the projects and roles whose stack lists it. The evidence is derived from `data.ts`; never hand-write it.
+- Keyboard focus on a hero-fan card turns that card to the front. Repeated fan slots stay out of the tab order.
+- The project modal ends with "Next project": a `replace` navigation tagged `PROJECT_SWAP`, so Back still closes the modal. A closing shot flies home only when its deck card is on screen and uncovered.
+- Wrapping inline lists draw their separator before each item in a clipped gutter. Ranges use an en dash, and compounds in display text do not break at the hyphen.
+
 ## Animation ownership and rules
 
 Use one animation owner per property at a time.
