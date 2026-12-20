@@ -1,5 +1,6 @@
 import {
   BatchedMesh,
+  Box3,
   BoxGeometry,
   BufferGeometry,
   CanvasTexture,
@@ -15,8 +16,10 @@ import {
   PerspectiveCamera,
   PlaneGeometry,
   PMREMGenerator,
+  Raycaster,
   Scene,
   Texture,
+  Vector2,
   Vector3,
   WebGLRenderer,
 } from "three";
@@ -24,7 +27,7 @@ import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.j
 import { smoothDamp } from "../../lib/spring";
 import type { StackData } from "../../lib/stack-data";
 import { createLabelAtlas } from "./stack-labels";
-import { BLOCK, GAP_OPEN, GAP_SHUT, layoutStack, PLATE, type StackState } from "./stack-layout";
+import { BLOCK, GAP_OPEN, GAP_SHUT, layoutStack, PLATE, restingSlots, type StackState } from "./stack-layout";
 import { PALETTES, type StackFinish } from "./stack-palette";
 
 export type StackStats = {
@@ -44,6 +47,10 @@ export type StackViewOptions = {
   /** Called each time the stack comes to rest. */
   readonly onRest?: (stats: StackStats) => void;
   readonly onFail?: () => void;
+  /** Mouse over a block that has work to show, or off it. */
+  readonly onHover?: (block: number | null) => void;
+  /** Click or tap: a block, or null for anywhere else on the stage. */
+  readonly onPick?: (block: number | null) => void;
 };
 
 export type StackView = {
@@ -68,6 +75,14 @@ const CAMERA_TIME = 0.5;
 const COMPACT_WIDTH = 480;
 const COMPACT_HEIGHT = 0.64;
 const COMPACT_FOLLOW = 0.8;
+/** Dragging turns the stack; it resists toward the limit and swings back. */
+const TURN_LIMIT = (25 * Math.PI) / 180;
+const TURN_PER_PIXEL = 0.0055;
+const TURN_TIME = 0.42;
+/** Movement below this many pixels is a click. */
+const CLICK_SLOP = 6;
+/** Time to cross the gap between two blocks before the hover ends. */
+const HOVER_GRACE_MS = 110;
 const STAGGER = 0.02;
 const LONGEST_FRAME = 1 / 30;
 /** Where a block sliding forward starts to leave its plate. */
@@ -252,11 +267,13 @@ export async function createStackView(
     const distance = follower(0);
     /** Height the camera looks at. */
     const focusY = follower(0);
+    const turn = follower(0);
     const followers = [
       ...plateMotion.flatMap((item) => [item.y, item.tone]),
       ...blockMotion.flatMap((item) => [item.x, item.lift, item.z, item.tone, item.label]),
       distance,
       focusY,
+      turn,
     ];
 
     const matrix = new Matrix4();
@@ -320,6 +337,7 @@ export async function createStackView(
         mesh.instanceMatrix.needsUpdate = true;
         if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       }
+      root.rotation.y = turn.value;
       shadow.position.y = plateMotion[plateMotion.length - 1].y.value - 0.35;
       camera.position.copy(VIEW_DIRECTION).multiplyScalar(distance.value);
       camera.position.y += focusY.value;
@@ -395,6 +413,7 @@ export async function createStackView(
       });
       step(distance, CAMERA_TIME);
       step(focusY, CAMERA_TIME);
+      if (!dragging) step(turn, TURN_TIME);
       draw();
       if (moving) frame = requestAnimationFrame(tick);
       else rest();
@@ -411,14 +430,20 @@ export async function createStackView(
       frame = 0;
     };
 
+    let staged = "";
+
     /** Aim every part at the current layout; `instant` skips the springs. */
     const aim = (instant: boolean) => {
       layout = layoutStack(data, state);
       const palette = PALETTES[finish];
       const traced = state.traced !== null;
       const focus = layout.plates.findIndex((pose) => pose.tone === "active");
+      // Only a new arrangement plays in sequence; a hover answers at once.
+      const stage = `${focus}/${state.traced}`;
+      const sequence = stage !== staged;
+      staged = stage;
       layout.plates.forEach((pose, index) => {
-        plateMotion[index].wait = focus < 0 ? index * STAGGER : Math.abs(index - focus) * STAGGER;
+        if (sequence) plateMotion[index].wait = focus < 0 ? index * STAGGER : Math.abs(index - focus) * STAGGER;
         plateMotion[index].tone.target = palette.plate[pose.tone];
         if (instant) plateMotion[index].y.target = pose.y;
       });
@@ -426,7 +451,7 @@ export async function createStackView(
       layout.blocks.forEach((pose, index) => {
         const block = blockMotion[index];
         const leads = pose.tone === "lit" || (!traced && data.blocks[index].group === focus);
-        block.wait = leads ? (order += 1) * STAGGER : 0;
+        if (sequence) block.wait = leads ? (order += 1) * STAGGER : 0;
         block.tone.target = palette.block[pose.tone];
         block.label.target = palette.label[pose.tone];
         if (instant) {
@@ -475,6 +500,161 @@ export async function createStackView(
       draw();
     };
 
+    const slots = restingSlots(data);
+    const raycaster = new Raycaster();
+    const pointer = new Vector2();
+    const box = new Box3();
+    const size = new Vector3();
+    const at = new Vector3();
+    const hit = new Vector3();
+    const upright = new Vector3(0, 1, 0);
+    const plateSize = new Vector3(PLATE.width, PLATE.height, PLATE.depth);
+
+    /**
+     * Block under a screen position, or null. It tests where parts rest, not
+     * where they are: a block that lifts away would otherwise lose the hover.
+     * Plates count as walls, so nothing hidden can be hit.
+     */
+    const pickAt = (clientX: number, clientY: number) => {
+      const bounds = canvas.getBoundingClientRect();
+      pointer.set(
+        ((clientX - bounds.left) / bounds.width) * 2 - 1,
+        1 - ((clientY - bounds.top) / bounds.height) * 2,
+      );
+      raycaster.setFromCamera(pointer, camera);
+      const { ray } = raycaster;
+      ray.origin.applyAxisAngle(upright, -turn.value);
+      ray.direction.applyAxisAngle(upright, -turn.value);
+      let nearest = Infinity;
+      let found: number | null = null;
+      const test = (index: number | null) => {
+        box.setFromCenterAndSize(at, size);
+        if (!ray.intersectBox(box, hit)) return;
+        const away = hit.distanceToSquared(ray.origin);
+        if (away >= nearest) return;
+        nearest = away;
+        found = index;
+      };
+      layout.plates.forEach((pose) => {
+        at.set(0, pose.y, 0);
+        size.copy(plateSize);
+        test(null);
+      });
+      layout.blocks.forEach((pose, index) => {
+        const block = data.blocks[index];
+        const traced = state.traced !== null;
+        const base = layout.plates[block.group].y + (PLATE.height + BLOCK.height) / 2;
+        // Taller while lifted, so the edge of the target never moves away.
+        at.set(traced ? pose.x : slots[index].x, base + pose.lift / 2, traced ? pose.z : slots[index].z);
+        size.set(BLOCK.width, BLOCK.height + pose.lift, BLOCK.depth);
+        test(block.used ? index : null);
+      });
+      return found;
+    };
+
+    let hovered: number | null = null;
+    let hoverFrame = 0;
+    let hoverEnd = 0;
+    let press: { id: number; x: number; y: number; at: number; turn: number } | null = null;
+    let dragging = false;
+    const last = { x: 0, y: 0 };
+
+    const setHover = (block: number | null) => {
+      canvas.style.cursor = dragging
+        ? "grabbing"
+        : block !== null
+          ? "pointer"
+          : reducedMotion
+            ? ""
+            : "grab";
+      window.clearTimeout(hoverEnd);
+      if (block === hovered) return;
+      const apply = () => {
+        hovered = block;
+        options.onHover?.(block);
+      };
+      if (block === null) hoverEnd = window.setTimeout(apply, HOVER_GRACE_MS);
+      else apply();
+    };
+    const endDrag = () => {
+      press = null;
+      if (!dragging) return;
+      dragging = false;
+      turn.target = 0;
+      wake();
+    };
+    const onPointerDown = (event: PointerEvent) => {
+      if (!event.isPrimary || event.button !== 0) return;
+      press = {
+        id: event.pointerId,
+        x: event.clientX,
+        y: event.clientY,
+        at: event.timeStamp,
+        turn: turn.value,
+      };
+    };
+    const onPointerMove = (event: PointerEvent) => {
+      if (press && event.pointerId === press.id && !reducedMotion) {
+        const dx = event.clientX - press.x;
+        if (!dragging && Math.abs(dx) >= CLICK_SLOP && Math.abs(dx) > Math.abs(event.clientY - press.y)) {
+          dragging = true;
+          // From here on, so passing the threshold does not jump.
+          press.x = event.clientX;
+          press.at = event.timeStamp;
+          press.turn = turn.value;
+          canvas.setPointerCapture(event.pointerId);
+          setHover(null);
+        }
+        if (dragging) {
+          // Undo the resistance first, so a catch mid-swing starts in place.
+          const start = Math.atanh(Math.max(-0.99, Math.min(0.99, press.turn / TURN_LIMIT)));
+          const pull = ((event.clientX - press.x) * TURN_PER_PIXEL) / TURN_LIMIT;
+          const next = TURN_LIMIT * Math.tanh(start + pull);
+          const seconds = Math.max(0.004, (event.timeStamp - press.at) / 1000);
+          // Hand the spring the speed of the hand, so letting go is seamless.
+          turn.velocity = turn.velocity * 0.6 + ((next - turn.value) / seconds) * 0.4;
+          press.at = event.timeStamp;
+          turn.value = next;
+          turn.target = next;
+          wake();
+          return;
+        }
+      }
+      if (event.pointerType !== "mouse") return;
+      last.x = event.clientX;
+      last.y = event.clientY;
+      hoverFrame ||= requestAnimationFrame(() => {
+        hoverFrame = 0;
+        if (!disposed && !dragging) setHover(pickAt(last.x, last.y));
+      });
+    };
+    const onPointerUp = (event: PointerEvent) => {
+      if (!press || event.pointerId !== press.id) return;
+      const still = Math.hypot(event.clientX - press.x, event.clientY - press.y) < CLICK_SLOP;
+      const held = event.timeStamp - press.at > 80;
+      if (dragging && held) turn.velocity = 0;
+      const click = !dragging && still;
+      endDrag();
+      const block = pickAt(event.clientX, event.clientY);
+      if (click) {
+        // A finger covers several blocks, so it only reaches the open layer.
+        const reachable =
+          event.pointerType === "mouse" ||
+          block === null ||
+          data.blocks[block].group === (state.openGroup ?? 0);
+        if (reachable) options.onPick?.(block);
+      }
+      if (event.pointerType === "mouse") setHover(block);
+    };
+    const onPointerLeave = () => {
+      cancelAnimationFrame(hoverFrame);
+      hoverFrame = 0;
+      if (!dragging) {
+        press = null;
+        setHover(null);
+      }
+    };
+
     const onVisibility = () => (document.hidden ? sleep() : wake());
     const onContextLost = (event: Event) => {
       event.preventDefault();
@@ -501,6 +681,11 @@ export async function createStackView(
     watcher.observe(host);
     document.addEventListener("visibilitychange", onVisibility);
     canvas.addEventListener("webglcontextlost", onContextLost);
+    canvas.addEventListener("pointerdown", onPointerDown);
+    canvas.addEventListener("pointermove", onPointerMove);
+    canvas.addEventListener("pointerup", onPointerUp);
+    canvas.addEventListener("pointercancel", endDrag);
+    canvas.addEventListener("pointerleave", onPointerLeave);
 
     const view: StackView = {
       setState(next) {
@@ -521,12 +706,17 @@ export async function createStackView(
       },
       setReducedMotion(next) {
         reducedMotion = next;
-        if (next) aim(true);
+        if (!next) return;
+        endDrag();
+        turn.target = 0;
+        aim(true);
       },
       dispose() {
         if (disposed) return;
         disposed = true;
         sleep();
+        cancelAnimationFrame(hoverFrame);
+        window.clearTimeout(hoverEnd);
         resizer.disconnect();
         watcher.disconnect();
         document.removeEventListener("visibilitychange", onVisibility);

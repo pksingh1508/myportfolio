@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { StackData } from "../../lib/stack-data";
 import type { SkillGroup } from "../../types/portfolio";
 import { CLOSED } from "../three/stack-layout";
@@ -27,6 +27,9 @@ const LINKED_QUERY = "(min-height: 600px) and (prefers-reduced-motion: no-prefer
 /** The first layer opens once the list has come this far up the viewport. */
 const OPEN_LINE = 0.6;
 
+/** Where evidence opens under the row instead of in the readout. */
+const STACKED_QUERY = "(max-width: 1023px)";
+
 function Evidence({ items }: { readonly items: readonly SkillEvidence[] }) {
   return (
     <ul className="skill-evidence">
@@ -48,10 +51,10 @@ function Evidence({ items }: { readonly items: readonly SkillEvidence[] }) {
 
 /**
  * Skills that answer "where did you use it?", beside the 3D stack. Scrolling
- * moves through the groups: the active row is marked and its layer opens. On
- * desktop, pointing at or focusing a skill previews its projects under the
- * stack, and a click keeps them there until the next group. On smaller
- * screens a tap opens them under that row; each row keeps its own choice, so
+ * moves through the groups: the active row is marked and its layer opens. A
+ * skill and its block are one control: pointing at either previews the
+ * projects under the stack, and a click on either keeps them there until the
+ * next group. On smaller screens a tap opens them under that row; each row keeps its own choice, so
  * nothing above the tap moves. Every button names its projects, so the answer
  * never depends on seeing the readout or the stack, and without JavaScript
  * the full list still reads.
@@ -76,18 +79,25 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
   const firstGroup = groups.find((group) => first && group.items.includes(first));
   const [active, setActive] = useState<number | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
-  const [preview, setPreview] = useState<string | null>(null);
+  const [preview, setPreview] = useState<{ item: string; from: "list" | "stack" } | null>(null);
   const [open, setOpen] = useState<Readonly<Record<string, string | null>>>(
     firstGroup ? { [firstGroup.id]: first } : {},
   );
   // No live scene to follow the scroll: the rows return to their own height.
   const [still, setStill] = useState(false);
   const onStill = useCallback(() => setStill(true), []);
-  const shown = preview ?? selected ?? (active === null ? first : best[active]);
-  const state = useMemo(
-    () => (active === null ? CLOSED : { ...CLOSED, openGroup: active }),
-    [active],
-  );
+  const shown = preview?.item ?? selected ?? (active === null ? first : best[active]);
+  const state = useMemo(() => {
+    const indexOf = (item: string) => stack.blocks.findIndex((block) => block.name === item);
+    const hovered = preview ? indexOf(preview.item) : null;
+    const picked = selected ? indexOf(selected) : null;
+    // Pointing at the list opens that layer for as long as it lasts. Pointing
+    // at the stack only lifts the block: see `hovered` in stack-layout.
+    const opener = preview?.from === "list" ? hovered : picked;
+    const openGroup = opener === null ? active : stack.blocks[opener].group;
+    if (openGroup === null && hovered === null && picked === null) return CLOSED;
+    return { ...CLOSED, openGroup, hovered, selected: picked };
+  }, [active, preview, selected, stack]);
 
   useGSAP(
     () => {
@@ -132,18 +142,55 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
     { dependencies: [still], revertOnUpdate: true },
   );
 
+  /** Pick a skill, from its button or its block; picking it again lets go. */
+  const pick = (item: string, group: string) => {
+    const stacked = window.matchMedia(STACKED_QUERY).matches;
+    const next = (stacked ? open[group] : selected) === item ? null : item;
+    setSelected(next);
+    setOpen((current) => ({ ...current, [group]: next }));
+  };
+
+  useEffect(() => {
+    if (!selected) return;
+    const onKeyDown = (event: KeyboardEvent) => {
+      // Escape belongs to an open project or menu first.
+      if (event.key !== "Escape" || event.defaultPrevented) return;
+      if (document.querySelector("[aria-modal='true'], dialog[open]")) return;
+      setSelected(null);
+      setPreview(null);
+    };
+    document.addEventListener("keydown", onKeyDown);
+    return () => document.removeEventListener("keydown", onKeyDown);
+  }, [selected]);
+
   // A pick belongs to the group it was made in.
   const [pickedAt, setPickedAt] = useState(active);
   if (pickedAt !== active) {
     setPickedAt(active);
     setSelected(null);
+    setPreview(null);
   }
 
   return (
     <div ref={root} className="skills-layout" data-still={still || undefined}>
       {children}
       <div className="skills-dock">
-        <StackStage data={stack} state={state} onStill={onStill} />
+        <StackStage
+          data={stack}
+          state={state}
+          onStill={onStill}
+          onHover={(block) =>
+            setPreview(block === null ? null : { item: stack.blocks[block].name, from: "stack" })
+          }
+          onPick={(block) => {
+            if (block === null) {
+              setSelected(null);
+              return;
+            }
+            const { name, group } = stack.blocks[block];
+            pick(name, groups[group].id);
+          }}
+        />
         <div className="skills-readout">
           {shown ? (
             <div key={shown} className="skills-readout-body">
@@ -184,20 +231,19 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
                             aria-label={`${item}, used in ${used.map((entry) => entry.label).join(", ")}`}
                             data-shown={shown === item || undefined}
                             data-open={inline === item || undefined}
-                            onPointerEnter={(event) => {
-                              if (event.pointerType === "mouse") setPreview(item);
+                            aria-pressed={selected === item}
+                            onPointerMove={(event) => {
+                              // Scrolling slides skills under a resting mouse
+                              // and reports it as a move of zero.
+                              if (event.pointerType !== "mouse") return;
+                              if (event.movementX === 0 && event.movementY === 0) return;
+                              if (preview?.item !== item) setPreview({ item, from: "list" });
                             }}
                             onFocus={(event) => {
-                              if (event.target.matches(":focus-visible")) setPreview(item);
+                              if (event.target.matches(":focus-visible")) setPreview({ item, from: "list" });
                             }}
                             onBlur={() => setPreview(null)}
-                            onClick={() => {
-                              setSelected(item);
-                              setOpen((current) => ({
-                                ...current,
-                                [group.id]: current[group.id] === item ? null : item,
-                              }));
-                            }}
+                            onClick={() => pick(item, group.id)}
                           >
                             {item}
                             <sup>{used.length}</sup>

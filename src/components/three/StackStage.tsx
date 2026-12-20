@@ -14,6 +14,8 @@ type StackStageProps = {
   readonly state: StackState;
   /** The still image is all there will be: Save-Data, no WebGL, or a crash. */
   readonly onStill: () => void;
+  readonly onHover: (block: number | null) => void;
+  readonly onPick: (block: number | null) => void;
 };
 
 /** Distance ahead of the viewport at which Three.js starts to download. */
@@ -24,7 +26,7 @@ const LOAD_AHEAD = "150% 0px";
  * from the server on, and swaps in the live scene once the section is near
  * and the browser is idle. The list beside it says everything it shows.
  */
-export default function StackStage({ data, state, onStill }: StackStageProps) {
+export default function StackStage({ data, state, onStill, onHover, onPick }: StackStageProps) {
   const ref = useRef<HTMLDivElement>(null);
   const mode = useColorMode();
   const [phase, setPhase] = useState<"still" | "loading" | "live">("still");
@@ -80,6 +82,8 @@ export default function StackStage({ data, state, onStill }: StackStageProps) {
           data={data}
           state={state}
           finish={mode === "dark" ? "graphite" : "porcelain"}
+          onHover={onHover}
+          onPick={onPick}
           onReady={() => setPhase("live")}
           onFail={() => {
             setPhase("still");

@@ -15,18 +15,29 @@ type StackSceneProps = {
   /** The closed stack is drawn and about to follow `state`. */
   readonly onReady?: () => void;
   readonly onFail?: () => void;
+  readonly onHover?: (block: number | null) => void;
+  readonly onPick?: (block: number | null) => void;
 };
 
 /** React's side of the stack: mounts the view and hands it new state. */
-export default function StackScene({ data, state, finish, onRest, onReady, onFail }: StackSceneProps) {
+export default function StackScene({
+  data,
+  state,
+  finish,
+  onRest,
+  onReady,
+  onFail,
+  onHover,
+  onPick,
+}: StackSceneProps) {
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<StackView | null>(null);
   const reducedMotion = useReducedMotionPreference();
   // Read by the async setup, which can finish after the props have moved on.
-  const latest = useRef({ state, finish, reducedMotion, onRest, onReady, onFail });
+  const latest = useRef({ state, finish, reducedMotion, onRest, onReady, onFail, onHover, onPick });
 
   useEffect(() => {
-    latest.current = { state, finish, reducedMotion, onRest, onReady, onFail };
+    latest.current = { state, finish, reducedMotion, onRest, onReady, onFail, onHover, onPick };
   });
 
   useEffect(() => {
@@ -41,6 +52,8 @@ export default function StackScene({ data, state, finish, onRest, onReady, onFai
       reducedMotion: initial.reducedMotion,
       onRest: (stats) => latest.current.onRest?.(stats),
       onFail: () => latest.current.onFail?.(),
+      onHover: (block) => latest.current.onHover?.(block),
+      onPick: (block) => latest.current.onPick?.(block),
     }).then(
       (created) => {
         if (cancelled) {

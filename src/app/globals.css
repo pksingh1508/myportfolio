@@ -4244,6 +4244,7 @@ html.js .project-carousel:not([data-live]) .project-carousel-window {
   height: min(100cqh, 100cqw / 1.009);
   aspect-ratio: 1.6;
   mask-image: linear-gradient(#000 92%, transparent);
+  pointer-events: none;
   transform: translate(-50%, -50%);
   transition: opacity var(--dur-base) var(--ease-out);
 }
@@ -4261,7 +4262,12 @@ html.js .project-carousel:not([data-live]) .project-carousel-window {
   display: block;
 }
 
+/* Sideways drags turn the stack; vertical swipes stay with the page. */
 .stack-canvas {
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
   position: absolute;
   inset: 0;
   display: block;
