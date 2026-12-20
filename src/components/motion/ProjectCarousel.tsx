@@ -19,30 +19,40 @@ type CarouselImage = {
 
 const SLOT_COUNT = 10;
 const TURN = Math.PI * 2;
+const STEP = TURN / SLOT_COUNT;
 // The fan behaves as a flywheel: it idles at a steady spin, scrolling feeds a
 // decaying drive, and the spin speed follows idle + drive through a critically
 // damped spring, so speed and acceleration both stay continuous.
 const IDLE_SPEED = 0.16; // radians/second (one turn in ~40s)
-// Gentle scrolling nudges the spin; fast scrolling hits much harder, because
+// Gentle scrolling nudges the spin and fast scrolling pushes harder, because
 // each scrolled pixel counts for more the faster the page moves. The boost
 // saturates softly at MAX_BOOST, and the drive is capped so a long flick
-// glides out within about a second instead of pinning the top speed.
-const MAX_BOOST = 3.2; // radians/second
-const SCROLL_IMPULSE = 0.004; // drive per scrolled pixel, in either scroll direction
+// glides out instead of pinning the top speed. The wheel is meant to feel
+// heavy: it gathers speed over half a second and takes a few to settle.
+const MAX_BOOST = 1.7; // radians/second
+const SCROLL_IMPULSE = 0.0026; // drive per scrolled pixel, in either scroll direction
 const FAST_SCROLL = 1200; // px/s of scroll at which each pixel counts double
 const MAX_DRIVE = MAX_BOOST * 2;
-const DRIVE_DECAY = 1.1; // per second; a scroll boost glides out over ~2s
-const LAUNCH_DRIVE = 1.2; // the entrance's opening flick (~0.95 rad/s)
-// Spring settle times in seconds: quick to pick up a scroll, slow to coast
-// back to idle, and a short brake when a card is hovered or focused.
-const RISE = 0.22;
-const FALL = 0.9;
-const BRAKE = 0.2;
+const DRIVE_DECAY = 0.9; // per second; a scroll boost glides out over ~3s
+const LAUNCH_DRIVE = 1; // the entrance's opening flick (~0.9 rad/s)
+// Spring settle times in seconds: gather speed, coast back to idle, and roll
+// to a soft stop when a card is hovered or focused.
+const RISE = 0.5;
+const FALL = 1.2;
+const BRAKE = 0.38;
 // Keyboard focus turns the fan until the focused card faces the reader.
-const SEEK = 0.22;
+const SEEK = 0.26;
 // Leaving one card for an overlapping neighbour must not release the brake.
 const HOVER_RELEASE_DELAY = 120;
 const ENTRANCE_DELAY = 0.8;
+// Once the spin is this close to idle, the loop hands over to the compositor.
+const COAST_SPEED = 0.006; // radians/second away from idle
+const COAST_ACCEL = 0.01; // radians/second²
+// Exponential decay never quite ends; a trace of friction brings it to zero.
+const DRIVE_FRICTION = 0.04; // per second
+// Poses sampled round the circle for the coast; straight runs between them
+// stay within about 0.1px of the true arc.
+const COAST_SAMPLES = 120;
 
 const easeOut = (progress: number) => 1 - (1 - Math.max(0, Math.min(1, progress))) ** 3;
 const wrapAngle = (angle: number) => Math.atan2(Math.sin(angle), Math.cos(angle));
@@ -64,17 +74,34 @@ function smoothDamp(current: number, target: number, spring: Spring, smoothTime:
   return target + (change + temp) * decay;
 }
 
-/** Shared by the server-rendered still and the animation; CSS owns responsive sizing. */
-function cardPose(angle: number, radiusScale = 1, scale = 1) {
+/**
+ * Stacking rank of a card, constant while it crosses the screen. Each card
+ * lies over the one that entered after it, all the way down the fan, and only
+ * the card passing the far right (off-screen) rejoins the bottom of the pile.
+ * Ranking by depth instead makes neighbours swap places in plain sight.
+ */
+function cardRank(angle: number) {
+  const travelled = (((-angle % TURN) + TURN) % TURN) / STEP;
+  return 10 + Math.floor(travelled + 1e-6) % SLOT_COUNT;
+}
+
+/**
+ * Shared by the server-rendered still and the animation. The still reads the
+ * responsive radius from CSS; the animation passes it in measured pixels, so
+ * a frame never has to resolve container units.
+ */
+function cardPose(angle: number, radius?: number, scale = 1) {
   const x = Math.cos(angle);
   const y = Math.sin(angle);
+  const along = (unit: number) =>
+    radius === undefined
+      ? `calc(var(--arc-radius) * ${unit.toFixed(5)})`
+      : `${(radius * unit).toFixed(3)}px`;
   return {
     // The roll follows sin(angle): level at the front, ±12.6° at the top and
     // bottom, and continuous all the way round (no flip at the far right).
-    transform: `translate(-50%, -50%) translate3d(calc(var(--arc-radius) * ${(x * radiusScale).toFixed(5)}), calc(var(--arc-radius) * ${(y * radiusScale).toFixed(5)}), 0) perspective(1100px) rotateX(${(4 * y).toFixed(3)}deg) rotateY(${(10 * x).toFixed(3)}deg) rotateZ(${(-12.6 * y).toFixed(3)}deg) scale(${scale})`,
-    // Fine depth steps, so overlapping neighbours trade places exactly where
-    // they are level rather than wherever DOM order breaks a tie.
-    zIndex: Math.round(1000 * (1 - x)),
+    transform: `translate(-50%, -50%) translate3d(${along(x)}, ${along(y)}, 0) perspective(1100px) rotateX(${(4 * y).toFixed(3)}deg) rotateY(${(10 * x).toFixed(3)}deg) rotateZ(${(-12.6 * y).toFixed(3)}deg) scale(${scale})`,
+    zIndex: cardRank(angle),
   };
 }
 
@@ -82,6 +109,9 @@ function cardPose(angle: number, radiusScale = 1, scale = 1) {
  * A circular fan entering from the right. It idles at a steady spin and
  * native scrolling drives it like a flywheel; hovering or focusing a card
  * brakes it to rest and leaving lets it pick back up from that state.
+ * At idle the turn runs on the compositor (one looping animation per card)
+ * with no JavaScript per frame, so a busy page cannot make it stutter. The
+ * frame loop takes over from the same angle to respond to input.
  * Keyboard focus also turns the focused card to the front, so focus is never
  * on a card that sits off-screen. Slots past the first lap repeat projects,
  * so they stay clickable but leave the tab order and accessibility tree.
@@ -132,6 +162,13 @@ export default function ProjectCarousel({ images }: { readonly images: readonly 
     let launched = !entrance;
     let fading = entrance;
     const zIndexes: number[] = [];
+    // The responsive radius lives in CSS; an invisible probe resolves it to
+    // pixels, and is read again only when it changes size.
+    const probe = document.createElement("span");
+    probe.style.cssText = "position:absolute;visibility:hidden;width:var(--arc-radius)";
+    probe.setAttribute("aria-hidden", "true");
+    cards[0].parentElement?.append(probe);
+    let radius = probe.getBoundingClientRect().width;
     let intersecting = false;
     let hovering = finePointer.matches && cards.some(card => card.matches(":hover"));
     let focused = element.contains(document.activeElement);
@@ -149,9 +186,18 @@ export default function ProjectCarousel({ images }: { readonly images: readonly 
     let away = true;
     let resting = false;
 
+    const rankCards = () => {
+      cards.forEach((card, index) => {
+        const rank = cardRank(phase.current + index * STEP);
+        if (zIndexes[index] === rank) return;
+        zIndexes[index] = rank;
+        card.style.zIndex = String(rank);
+      });
+    };
+
     const draw = () => {
       const age = introTime - ENTRANCE_DELAY;
-      const radiusScale = 0.45 + 0.55 * easeOut(age / 1.9);
+      const reach = radius * (0.45 + 0.55 * easeOut(age / 1.9));
       if (age >= 0 && entranceSides.length === 0) {
         cards.forEach((_, index) => {
           entranceSides[index] = Math.sign(wrapAngle(-0.25 - phase.current - index * TURN / SLOT_COUNT)) || 1;
@@ -166,14 +212,12 @@ export default function ProjectCarousel({ images }: { readonly images: readonly 
           entranceOffsets[index] = offset;
         }
         const entryAngle = angle + (entranceOffsets[index] ?? 0) * (1 - progress);
-        const pose = cardPose(entryAngle, radiusScale, 0.7 + 0.3 * progress);
-        card.style.transform = pose.transform;
-        if (zIndexes[index] !== pose.zIndex) {
-          zIndexes[index] = pose.zIndex;
-          card.style.zIndex = String(pose.zIndex);
-        }
+        card.style.transform = cardPose(entryAngle, reach, 0.7 + 0.3 * progress).transform;
         if (fading) card.style.opacity = String(progress);
       });
+      // Ranked by where each card is heading, so the pile is in its final
+      // order from the first frame of the entrance.
+      rankCards();
       // Once every card has landed, stop restyling opacity each frame.
       if (fading && introTime >= entranceEnd) {
         fading = false;
@@ -201,7 +245,7 @@ export default function ProjectCarousel({ images }: { readonly images: readonly 
         drive = Math.max(drive, LAUNCH_DRIVE);
         launched = true;
       }
-      drive *= Math.exp(-DRIVE_DECAY * elapsed);
+      drive = Math.max(0, drive * Math.exp(-DRIVE_DECAY * elapsed) - DRIVE_FRICTION * elapsed);
       const hold = held();
       if (hold && seeking >= 0) {
         const gap = wrapAngle(Math.PI - seeking * TURN / SLOT_COUNT - phase.current);
@@ -231,11 +275,24 @@ export default function ProjectCarousel({ images }: { readonly images: readonly 
         resting = true;
         return;
       }
+      if (
+        !hold && introTime >= entranceEnd && drive === 0 &&
+        Math.abs(speed - IDLE_SPEED) < COAST_SPEED && Math.abs(spring.velocity) < COAST_ACCEL
+      ) {
+        speed = IDLE_SPEED;
+        spring.velocity = 0;
+        drive = 0;
+        startCoast();
+        return;
+      }
       frame = requestAnimationFrame(tick);
     };
 
     const sync = () => {
       const visible = intersecting && !document.hidden;
+      // Already coasting, and nothing asks for more.
+      if (visible && coasting.length > 0 && !(hovering || focused)) return;
+      stopCoast();
       const run = visible && !(resting && held());
       if (run && !frame) {
         // Back in view, it carries on at idle as if it kept turning while
@@ -290,9 +347,76 @@ export default function ProjectCarousel({ images }: { readonly images: readonly 
       sync();
     });
 
+    /** The coasting cards, or empty while the frame loop drives them. */
+    let coasting: Animation[] = [];
+    let coastPhase = 0;
+    let coastStart = 0;
+    let rankTimer = 0;
+    const clock = () => Number(document.timeline.currentTime ?? performance.now());
+
+    const readCoast = () => {
+      phase.current = (coastPhase - IDLE_SPEED * (clock() - coastStart) / 1000) % TURN;
+    };
+    // While coasting, the only work left is moving a card to the bottom of
+    // the pile as it passes the far right, once every few seconds.
+    const scheduleRank = () => {
+      const into = ((((-phase.current) % STEP) + STEP) % STEP);
+      rankTimer = window.setTimeout(() => {
+        readCoast();
+        rankCards();
+        scheduleRank();
+      }, (STEP - into) / IDLE_SPEED * 1000 + 20);
+    };
+    const startCoast = () => {
+      const keyframes = Array.from({ length: COAST_SAMPLES + 1 }, (_, sample) => ({
+        transform: cardPose(-sample / COAST_SAMPLES * TURN, radius).transform,
+      }));
+      const duration = TURN / IDLE_SPEED * 1000;
+      coastPhase = phase.current;
+      coastStart = clock();
+      coasting = cards.map((card, index) => {
+        const travelled = ((-(coastPhase + index * STEP) % TURN) + TURN) % TURN;
+        const animation = card.animate(keyframes, { duration, iterations: Infinity });
+        // An explicit start time keeps the hand-over on the same angle.
+        animation.startTime = coastStart - travelled / TURN * duration;
+        return animation;
+      });
+      scheduleRank();
+    };
+    const stopCoast = () => {
+      if (coasting.length === 0) return;
+      window.clearTimeout(rankTimer);
+      readCoast();
+      draw();
+      coasting.forEach(animation => animation.cancel());
+      coasting = [];
+    };
+    // Native scrolling wakes the physics; the first delta counts too, since
+    // lastScroll still holds the position from before it.
+    const onScroll = () => {
+      if (coasting.length === 0) return;
+      stopCoast();
+      lastTime = clock();
+      frame = requestAnimationFrame(tick);
+    };
+
+    const resizer = new ResizeObserver(() => {
+      const next = probe.getBoundingClientRect().width;
+      if (next === radius) return;
+      radius = next;
+      if (coasting.length > 0) {
+        stopCoast();
+        startCoast();
+      } else {
+        draw();
+      }
+    });
+
     draw();
     goLive();
+    resizer.observe(probe);
     observer.observe(element);
+    window.addEventListener("scroll", onScroll, { passive: true });
     cards.forEach(card => {
       card.addEventListener("pointerenter", onEnter);
       card.addEventListener("pointerleave", onLeave);
@@ -303,8 +427,12 @@ export default function ProjectCarousel({ images }: { readonly images: readonly 
     document.addEventListener("visibilitychange", sync);
     return () => {
       cancelAnimationFrame(frame);
+      stopCoast();
+      window.removeEventListener("scroll", onScroll);
       window.clearTimeout(releaseTimer);
       observer.disconnect();
+      resizer.disconnect();
+      probe.remove();
       cards.forEach((card, index) => {
         card.removeEventListener("pointerenter", onEnter);
         card.removeEventListener("pointerleave", onLeave);

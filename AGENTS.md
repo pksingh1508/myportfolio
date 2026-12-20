@@ -150,6 +150,7 @@ Avoid vague dumping grounds such as a giant `utils.ts`, `animations.ts`, or all-
 - The header takes its `view-transition-name` only while a transition runs (`:active-view-transition`). A permanent name turns off the `backdrop-filter` of everything inside it.
 - `SkillsIndex` links each skill to the projects and roles whose stack lists it. The evidence is derived from `data.ts`; never hand-write it.
 - Keyboard focus on a hero-fan card turns that card to the front. Repeated fan slots stay out of the tab order.
+- The hero fan stacks by entry order, not depth: the order changes only at the far right, off-screen, so cards never swap in view. At idle it coasts on compositor animations with no JavaScript per frame; scroll, hover, and focus hand it back to the frame loop at the same angle.
 - The project modal ends with "Next project": a `replace` navigation tagged `PROJECT_SWAP`, so Back still closes the modal. A closing shot flies home only when its deck card is on screen and uncovered.
 - Wrapping inline lists draw their separator before each item in a clipped gutter. Ranges use an en dash, and compounds in display text do not break at the hyphen.
 

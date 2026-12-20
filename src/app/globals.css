@@ -1526,7 +1526,7 @@ html:not(.js) .site-header .brand {
   aspect-ratio: 16 / 9;
   border-radius: 14px;
   pointer-events: auto;
-  transform-style: preserve-3d;
+  will-change: transform;
 }
 
 .project-carousel-surface {
@@ -1541,8 +1541,8 @@ html:not(.js) .site-header .brand {
     0 2px 4px rgb(0 0 0 / 0.05),
     0 24px 48px -16px rgb(0 0 0 / 0.32);
   transition:
-    transform 560ms var(--ease-out),
-    box-shadow 560ms var(--ease-out);
+    transform 700ms var(--ease-out),
+    box-shadow 700ms var(--ease-out);
 }
 
 /* A faint top sheen reads as glass over the screenshot. */
@@ -1565,6 +1565,7 @@ html:not(.js) .site-header .brand {
 }
 
 .project-carousel-card:focus-visible {
+  z-index: 40 !important; /* the focused card shows whole */
   outline-offset: 4px;
   border-radius: 14px;
 }
@@ -1572,7 +1573,7 @@ html:not(.js) .site-header .brand {
 /* Names the project on the card being pointed at or focused. */
 .project-carousel-caption {
   position: absolute;
-  bottom: 0.625rem;
+  top: 0.625rem;
   left: 0.625rem;
   z-index: 1;
   display: inline-flex;
@@ -1587,7 +1588,7 @@ html:not(.js) .site-header .brand {
   font-weight: 500;
   line-height: 1.2;
   opacity: 0;
-  transform: translateY(6px);
+  transform: translateY(-6px);
   transition:
     opacity var(--dur-fast) var(--ease-out),
     transform var(--dur-base) var(--ease-out);
@@ -1619,17 +1620,15 @@ html.js .project-carousel:not([data-live]) .project-carousel-window {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .project-carousel-card:hover {
-    z-index: 2200 !important;
-  }
-
   .project-carousel-card:hover .project-carousel-caption {
     opacity: 1;
     transform: none;
   }
 
+  /* A hovered card lifts where it lies; raising it over its neighbours
+     would pop. The card below covers its bottom edge, never its name. */
   .project-carousel-card:hover .project-carousel-surface {
-    transform: translateZ(64px) scale(1.06);
+    transform: scale(1.04);
     box-shadow:
       0 0 0 1px rgb(0 0 0 / 0.06),
       0 4px 8px rgb(0 0 0 / 0.06),
@@ -2888,7 +2887,9 @@ html.js .project-carousel:not([data-live]) .project-carousel-window {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .now-dot::after {
+  /* Off-screen loops still cost a style pass per frame, so the pulses wait
+     for their section to arrive. */
+  [data-revealed] .now-dot::after {
     animation: marker-pulse 2.6s var(--ease-out) infinite;
   }
 }
@@ -2980,7 +2981,7 @@ html.js .project-carousel:not([data-live]) .project-carousel-window {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .timeline-item[data-current="true"] .timeline-marker::after {
+  .timeline-item[data-current="true"]:has([data-revealed]) .timeline-marker::after {
     animation: marker-pulse 2.6s var(--ease-out) infinite;
   }
 }
