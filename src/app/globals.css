@@ -3097,7 +3097,7 @@ html:not(.js) .stack-trace-link {
 }
 
 /* Live dot for the current role: ink fill, a soft halo, and the same slow
-   pulse as the current timeline marker. */
+   pulse while its section is on screen. */
 .now-dot {
   position: relative;
   flex: 0 0 auto;
@@ -3143,12 +3143,12 @@ html:not(.js) .stack-trace-link {
   padding-block-end: 0;
 }
 
-/* The rail runs between markers and fades out after the last role. */
+/* Without the live path: a plain rail between the roles. */
 .timeline-item::before {
   position: absolute;
   top: 1.25rem;
   bottom: -0.25rem;
-  left: 7px;
+  left: 7.5px;
   width: 1px;
   background: var(--color-line-strong);
   content: "";
@@ -3159,62 +3159,97 @@ html:not(.js) .stack-trace-link {
   background: linear-gradient(var(--color-line-strong), transparent);
 }
 
-.timeline-marker {
-  position: absolute;
-  top: 0.3rem;
-  left: 0;
-  z-index: 2;
-  width: 15px;
-  height: 15px;
-  border: 1px solid var(--color-line-strong);
-  border-radius: 50%;
-  background: var(--color-raised);
-  box-shadow: var(--shadow-xs);
-  transition: border-color var(--dur-slow) var(--ease-out);
+[data-path] .timeline-item::before {
+  content: none;
 }
 
-/* Reading progress (TimelineProgress): an ink line over the gray rail,
-   spanning marker to marker and drawn by scroll. It starts at zero height,
-   so without the island the rail is simply gray. A marker the line has
-   reached takes an ink ring; the current role keeps its filled dot. */
+/* The path (TimelineProgress): a line that steps in from each role to its
+   points and back out, dashed ahead and solid behind an arrow that follows
+   the scroll. Nodes are hollow until the arrow has passed them. The script
+   measures the nodes, so their place here is the only place they are set. */
 .timeline-track {
+  --path-ahead: color-mix(in srgb, var(--color-ink) 34%, var(--color-paper));
+  --path-behind: color-mix(in srgb, var(--color-ink) 58%, var(--color-paper));
   position: relative;
 }
 
-.timeline-progress {
+.timeline-node {
   position: absolute;
-  left: 7px;
+  top: calc(0.825em - 4px);
+  left: -1rem;
   z-index: 1;
-  width: 1px;
-  height: 0;
-  background: var(--color-ink);
-  pointer-events: none;
-  transform-origin: top;
-}
-
-.timeline-item[data-reached] .timeline-marker {
-  border-color: var(--color-ink);
-}
-
-.timeline-item[data-current="true"] .timeline-marker {
-  border-color: var(--color-ink);
-  background: var(--color-ink);
-  box-shadow: 0 0 0 4px var(--tint-ring);
-}
-
-.timeline-item[data-current="true"] .timeline-marker::after {
-  position: absolute;
-  inset: -1px;
-  border: 1px solid var(--color-ink);
+  width: 8px;
+  height: 8px;
+  border: 1.5px solid var(--path-ahead);
   border-radius: 50%;
-  content: "";
-  opacity: 0;
+  background: var(--color-paper);
+  /* Opens a gap in the line on both sides. */
+  box-shadow: 0 0 0 3px var(--color-paper);
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out);
 }
 
-@media (prefers-reduced-motion: no-preference) {
-  .timeline-item[data-current="true"]:has([data-revealed]) .timeline-marker::after {
-    animation: marker-pulse 2.6s var(--ease-out) infinite;
-  }
+.timeline-node[data-role] {
+  top: 0.4375rem;
+  left: 3px;
+  width: 10px;
+  height: 10px;
+}
+
+.timeline-node[data-reached],
+.timeline-item[data-current="true"] > .timeline-node {
+  border-color: var(--path-behind);
+  background: var(--path-behind);
+}
+
+.timeline-path {
+  position: absolute;
+  inset: 0 auto auto 0;
+  overflow: visible;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.timeline-path-ahead {
+  stroke: var(--path-ahead);
+  stroke-dasharray: 3.5 5;
+}
+
+.timeline-path-behind {
+  stroke: var(--path-behind);
+}
+
+/* The line fades in from above the first role. */
+[data-path]::before {
+  position: absolute;
+  top: -1.25rem;
+  left: 7.25px;
+  width: 1.5px;
+  height: 1.75rem;
+  background: linear-gradient(transparent, var(--path-behind));
+  content: "";
+}
+
+.timeline-arrow {
+  position: absolute;
+  top: -10px;
+  left: -10px;
+  z-index: 2;
+  width: 20px;
+  height: 20px;
+  fill: var(--color-ink);
+  stroke: var(--color-ink);
+  stroke-linejoin: round;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+[data-path="live"] .timeline-arrow {
+  visibility: visible;
+  will-change: transform;
 }
 
 @keyframes marker-pulse {
@@ -3261,7 +3296,7 @@ html:not(.js) .stack-trace-link {
   font-weight: 500;
 }
 
-.detail-list {
+.timeline-points {
   display: grid;
   gap: 0.875rem;
   max-width: 66ch;
@@ -3273,19 +3308,15 @@ html:not(.js) .stack-trace-link {
   list-style: none;
 }
 
-.detail-list li {
+.timeline-points li {
   position: relative;
   padding-inline-start: 1.5rem;
+  transition: color var(--dur-base) var(--ease-out);
 }
 
-.detail-list li::before {
-  position: absolute;
-  top: 0.82em;
-  left: 0;
-  width: 0.625rem;
-  height: 1px;
-  background: var(--color-graphite);
-  content: "";
+/* The point the arrow is on. */
+.timeline-points li[data-active] {
+  color: var(--color-ink);
 }
 
 .tag-list {
