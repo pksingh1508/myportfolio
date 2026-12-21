@@ -1,7 +1,9 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { usePathname } from "next/navigation";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import type { StackData } from "../../lib/stack-data";
+import { tracedSlug } from "../../lib/trace-link";
 import type { SkillGroup } from "../../types/portfolio";
 import { CLOSED } from "../three/stack-layout";
 import StackStage from "../three/StackStage";
@@ -26,6 +28,9 @@ type SkillsIndexProps = {
 const LINKED_QUERY = "(min-height: 600px) and (prefers-reduced-motion: no-preference)";
 /** The first layer opens once the list has come this far up the viewport. */
 const OPEN_LINE = 0.6;
+
+/** Pause between arriving from a project page and tracing it. */
+const ARRIVE_MS = 350;
 
 /** Where evidence opens under the row instead of in the readout. */
 const STACKED_QUERY = "(max-width: 1023px)";
@@ -188,6 +193,45 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [held]);
 
+  // Arriving from "See it in the 3D stack" on a project (traceHref).
+  const pathname = usePathname();
+  useLayoutEffect(() => {
+    if (pathname !== "/") return;
+    let timer = 0;
+    const arrive = () => {
+      const slug = tracedSlug(window.location.hash);
+      const button = root.current?.querySelector<HTMLElement>(`[data-trace="${CSS.escape(slug ?? "")}"]`);
+      const block = button?.closest(".skill-trace");
+      const dock = root.current?.querySelector(".skills-dock");
+      if (!slug || !button || !block || !dock) return;
+      const box = block.getBoundingClientRect();
+      const beside = !window.matchMedia(STACKED_QUERY).matches;
+      const docked = getComputedStyle(dock).position === "sticky";
+      const by = beside
+        ? box.bottom - window.innerHeight
+        : box.top - (docked ? dock.getBoundingClientRect().height : window.innerHeight * 0.2);
+      window.scrollBy({ top: by, behavior: "instant" });
+      ScrollTrigger.update();
+      // After the scroll has settled on a group, which would clear the trace,
+      // and after a closing project modal has given focus back.
+      window.clearTimeout(timer);
+      timer = window.setTimeout(() => {
+        // Used up, so Back from a project opened later does not jump here again.
+        window.history.replaceState(window.history.state, "", "/");
+        setSelected(null);
+        setPreview(null);
+        setTraced(slug);
+        button.focus({ preventScroll: true });
+      }, ARRIVE_MS);
+    };
+    arrive();
+    window.addEventListener("hashchange", arrive);
+    return () => {
+      window.clearTimeout(timer);
+      window.removeEventListener("hashchange", arrive);
+    };
+  }, [pathname]);
+
   // A pick or a trace belongs to the group it was made in.
   const [pickedAt, setPickedAt] = useState(active);
   if (pickedAt !== active) {
@@ -296,6 +340,7 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
                 <button
                   type="button"
                   className="trace-button"
+                  data-trace={slug}
                   aria-pressed={traced === slug}
                   onClick={() => trace(slug)}
                 >
