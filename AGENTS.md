@@ -41,7 +41,7 @@ Do not silently change the product direction. If a request requires a meaningful
 - Styling: Tailwind CSS v4 plus global CSS.
 - Package manager: pnpm `10.33.0`.
 - Current application: the portfolio in `src/app` (homepage, `/work/[slug]` case studies, dev-only `/specimen`). On the homepage, `/work/[slug]` links open the case study in a project modal (owner request, 2026-10-29): the intercepted route `src/app/@modal/(.)work/[slug]` renders `ProjectSheet` inside `ProjectModal`, with its own URL, so Back closes it while a refresh, shared link, or no-JS click loads the full page. Interception applies to client navigations from any page, so the case-study page's previous/next links are plain anchors. The page and the modal share the case-study sections through `ProjectStory`. The homepage includes an About statement (`About`, from `profile.shortBio` and the current role), filling IA item 6. The "By the numbers" credibility strip was removed at the owner's request (2026-10-27); `impactMetrics` stays in the data model unused, and the strongest figures still appear on the selected-work cards and case studies.
-- Motion and 3D packages: `gsap`, `@gsap/react`, `motion`, and `three` (The Stack, in the Skills section only; `/specimen` has the dev controls for it).
+- Motion and 3D packages: `gsap`, `@gsap/react`, `motion`, and `three` (the hero devices and The Stack; `/specimen` has the dev controls for The Stack).
 
 Never assume APIs or conventions from older Next.js releases. Before modifying framework code, read the relevant guide under `node_modules/next/dist/docs/` as required by the generated block above.
 
@@ -60,7 +60,7 @@ Never assume APIs or conventions from older Next.js releases. Before modifying f
 Homepage order:
 
 1. Fixed global navigation and skip link.
-2. Identity hero with the project carousel.
+2. Identity hero with the 3D laptop and phone.
 3. Quiet credibility/current-focus strip.
 4. Selected-work dark scrollytelling chapter.
 5. Skills with The Stack / “How I build.”
@@ -149,8 +149,6 @@ Avoid vague dumping grounds such as a giant `utils.ts`, `animations.ts`, or all-
 - Project screenshots come from ImageKit at 1920px (`SHOT_BASE` in `data.ts`). Full-size originals made the Next image optimizer time out and left empty frames. Each also has an inline 20px preview (`src/constant/shot-previews.ts`) under the image, so a slow or failed load never shows an empty frame. Add a preview with every new screenshot.
 - The header takes its `view-transition-name` only while a transition runs (`:active-view-transition`). A permanent name turns off the `backdrop-filter` of everything inside it.
 - `SkillsIndex` links each skill to the projects and roles whose stack lists it. The evidence is derived from `data.ts`; never hand-write it.
-- Keyboard focus on a hero-fan card turns that card to the front. Repeated fan slots stay out of the tab order.
-- The hero fan stacks by entry order, not depth: the order changes only at the far right, off-screen, so cards never swap in view. At idle it coasts on compositor animations with no JavaScript per frame; scroll, hover, and focus hand it back to the frame loop at the same angle.
 - The project modal ends with "Next project": a `replace` navigation tagged `PROJECT_SWAP`, so Back still closes the modal. A closing shot flies home only when its card is on screen and is the current project.
 - Wrapping inline lists draw their separator before each item in a clipped gutter. Ranges use an en dash, and compounds in display text do not break at the hyphen.
 
@@ -171,6 +169,7 @@ Richer motion (owner request, 2026-10-03): details adapted from vibrant.design r
 - GSAP owns orchestrated timelines.
 - ScrollTrigger owns the About statement's scrubbed word ink (`ScrollInk`).
 - `TimelineProgress` owns the experience path (owner reference, 2026-12-21): a line that steps in from each role to its points, dashed ahead and solid behind an arrow that follows the scroll and turns at the corners. ScrollTrigger only reports scrolling; a spring (`src/lib/spring.ts`) moves the arrow, and it stops drawing at rest. The path is measured from the `.timeline-node` elements, so CSS alone places them; keep their offsets on whole pixels. Reduced motion shows the whole path, solid and still.
+- The hero devices (owner request, 2026-12-21; they replace the rotating project fan): `devices-view.ts` draws a laptop that plays the web projects and a phone that shows the mobile apps' icons, because neither app has screenshots. It sways slightly while on screen, leans toward the pointer, turns with a drag, and folds shut as it scrolls away. `DevicesStage` owns which project shows (`heroProjects` in `data.ts`), the link that names it, and the pause button; the canvas is `aria-hidden`. Three.js loads after the page-load entrance, when idle. Until then, and without JavaScript or WebGL, with Save-Data, or with reduced motion, a still in the same pose stands in (`public/images/hero/devices-*.webp`). Capture both stills again after changing the opening pose, the camera, the looks, or either device's first project.
 - `DecodeText` owns the split-flap label decode: a requestAnimationFrame overlay only, while the real label keeps the layout and stays in the accessibility tree.
 - `PointerSpot` maps fine-pointer position to `--mx`/`--my`; CSS draws the light (dark-panel dot grids, project-card glare). `DotMatrix404` owns its 2D canvas and pauses off-screen.
 - The Stack: `SkillsIndex` holds the only state (active group, pointed-at skill, picked skill, traced project) for both the list and the object. Pointing at a skill in the list opens its layer; pointing at a block only lifts it, because opening a layer would move the stack out from under the pointer. A traced project outranks the rest until a skill is picked, Escape or empty space clears it, or scrolling reaches another group; its text result says how many technologies the skills list covers and names the others. Hit tests use resting positions, not animated ones. ScrollTrigger only reports which skill group is active; springs in `stack-view.ts` (`src/lib/spring.ts`) move every block, plate, and the camera. It never moves on its own and stops drawing at rest. `traceHref()` (`src/lib/trace-link.ts`) links to a traced project from anywhere; `SkillsIndex` uses up the hash on arrival. Do not use the canvas 2D `filter` for its textures: Safari ignores it. CSS owns the text beside it.
@@ -196,6 +195,7 @@ Rules:
 Use raw Three.js. The repository's `react-three-fiber` skill targets `@json-render/react-three-fiber` and is not the default architecture for this project.
 
 - Use `WebGLRenderer`, with named imports from `three` (owner decision, 2026-12-20). The WebGPU build was 109 KB larger gzipped and no faster for this scene. Never import `three/webgpu` or `* as THREE`: one such import anywhere puts all of Three.js in the shared chunks.
+- `studio.ts` (lighting, soft shadow) and `ratio-guard.ts` (fewer pixels on slow frames) are shared by both scenes.
 - `stack-layout.ts` is pure: state in, resting positions out. `stack-view.ts` is the only file that touches the renderer. `StackStage` decides when to load it.
 - Dynamically import the scene with SSR disabled, when the section is near and the browser is idle.
 - The server renders a still of the closed stack (`public/images/stack/`), which stays for no JavaScript, Save-Data, no WebGL, or a lost context. Capture both stills again after changing the closed look, the camera, or the palettes.

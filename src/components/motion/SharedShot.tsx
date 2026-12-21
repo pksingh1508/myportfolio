@@ -9,7 +9,7 @@ type SharedShotProps = {
   /**
    * Morph on every transition that pairs this shot, not only PROJECT_OPEN.
    * The selected-work card and the project modal use it, so the frame also
-   * flies when the hero carousel or the experience timeline opens the
+   * flies when the hero devices or the experience timeline opens the
    * modal, whose links carry no transition type. Stepping to the next project
    * inside the modal (PROJECT_SWAP) is the exception: no frame flies.
    */

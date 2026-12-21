@@ -1368,7 +1368,7 @@ html:not(.js) .site-header .brand {
   overflow: clip;
 }
 
-/* A soft spotlight behind the fan and a hairline grid that fades out. */
+/* A soft spotlight behind the devices and a hairline grid that fades out. */
 .hero-section::before,
 .hero-section::after {
   position: absolute;
@@ -1490,149 +1490,125 @@ html:not(.js) .site-header .brand {
   }
 }
 
-/* Hero fan: responsive circular geometry, centered at the far right. Only
-   the right edge dissolves; the top and bottom cards keep their detail. */
-.project-carousel {
+/* Hero devices (DevicesStage): a 3D laptop and phone, a still of the same
+   pose under them, and a line that names and links the project on screen. */
+.devices-stage {
   position: relative;
-  container-type: size;
+  display: flex;
+  flex-direction: column;
   width: 100%;
   min-width: 0;
   height: 30rem;
-  isolation: isolate;
 }
 
-.project-carousel-window {
-  --arc-radius: min(max(32cqh, 220px), 55cqw, 410px);
-  position: absolute;
-  inset: 0;
-  pointer-events: none;
-}
-
-.project-carousel-window::after {
-  position: absolute;
-  inset: 0 0 0 auto;
-  z-index: 2500;
-  width: min(11rem, 30%);
-  background: linear-gradient(to right, transparent, var(--color-paper));
-  content: "";
-  pointer-events: none;
-}
-
-.project-carousel-card {
-  position: absolute;
-  top: 50%;
-  left: 92%;
-  width: max(calc(var(--arc-radius) * 1.05), 250px);
-  aspect-ratio: 16 / 9;
-  border-radius: 14px;
-  pointer-events: auto;
-  will-change: transform;
-}
-
-.project-carousel-surface {
+.devices-view {
   position: relative;
-  width: 100%;
-  height: 100%;
-  overflow: hidden;
-  border-radius: inherit;
-  background: var(--color-surface-2) center top / cover no-repeat;
-  box-shadow:
-    0 0 0 1px rgb(0 0 0 / 0.07),
-    0 2px 4px rgb(0 0 0 / 0.05),
-    0 24px 48px -16px rgb(0 0 0 / 0.32);
-  transition:
-    transform 700ms var(--ease-out),
-    box-shadow 700ms var(--ease-out);
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+  /* The ground shadow fades out before it meets the canvas edge. */
+  mask-image: linear-gradient(to right, transparent, #000 8%, #000 94%, transparent);
 }
 
-/* A faint top sheen reads as glass over the screenshot. */
-.project-carousel-surface::after {
+.devices-host,
+.devices-canvas {
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  background: linear-gradient(170deg, rgb(255 255 255 / 0.22) 0%, rgb(255 255 255 / 0) 38%);
-  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.18);
-  content: "";
-  pointer-events: none;
-}
-
-.project-carousel-card img {
-  display: block;
   width: 100%;
   height: 100%;
-  object-fit: cover;
-  object-position: center top;
 }
 
-.project-carousel-card:focus-visible {
-  z-index: 40 !important; /* the focused card shows whole */
-  outline-offset: 4px;
-  border-radius: 14px;
+/* Sideways drags turn the devices; vertical swipes stay with the page. */
+.devices-canvas {
+  display: block;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
 }
 
-/* Names the project on the card being pointed at or focused. */
-.project-carousel-caption {
+/* Same rectangle as FRAME in devices-view.ts, so the live scene lands on it. */
+.devices-poster {
   position: absolute;
-  top: 0.625rem;
-  left: 0.625rem;
+  inset: 50% auto auto 50%;
+  width: min(100cqw, 100cqh * 1.1111);
+  max-width: none;
+  height: auto;
+  aspect-ratio: 1600 / 1440;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+/* Both show the same picture, so the swap needs no fade. */
+[data-live] .devices-poster {
+  visibility: hidden;
+}
+
+.devices-poster[data-for="dark"],
+[data-mode="dark"] .devices-poster[data-for="light"] {
+  display: none;
+}
+
+[data-mode="dark"] .devices-poster[data-for="dark"] {
+  display: block;
+}
+
+.devices-caption {
+  position: relative;
   z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  min-height: 2.75rem;
+}
+
+.devices-link {
   display: inline-flex;
   align-items: center;
-  gap: 0.375rem;
-  padding: 0.4375rem 0.625rem 0.4375rem 0.75rem;
-  border: 1px solid rgb(255 255 255 / 0.12);
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
   border-radius: var(--radius-pill);
-  background: rgb(10 10 10 / 0.86);
-  color: #ffffff;
-  font-size: 0.75rem;
+  color: var(--color-ink);
+  font-size: 0.9375rem;
   font-weight: 500;
-  line-height: 1.2;
-  opacity: 0;
-  transform: translateY(-6px);
-  transition:
-    opacity var(--dur-fast) var(--ease-out),
-    transform var(--dur-base) var(--ease-out);
 }
 
-.project-carousel-caption > svg {
-  width: 0.75rem;
-  height: 0.75rem;
-}
-
-.project-carousel-card:focus-visible .project-carousel-caption {
-  opacity: 1;
-  transform: none;
-}
-
-/* Until the client takes over, the still pose waits invisibly (only when
-   JavaScript runs); a delayed fallback reveals it if hydration never comes. */
-html.js .project-carousel:not([data-live]) .project-carousel-window {
-  animation: carousel-fallback 800ms var(--ease-out) 2500ms both;
-}
-
-@keyframes carousel-fallback {
-  from {
-    opacity: 0;
-  }
-  to {
-    opacity: 1;
-  }
+.devices-pause {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .project-carousel-card:hover .project-carousel-caption {
-    opacity: 1;
-    transform: none;
+  .devices-pause:hover {
+    color: var(--color-ink);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .devices-stage {
+    animation: intro-rise-plain 1200ms var(--ease-out-expo) 250ms backwards;
   }
 
-  /* A hovered card lifts where it lies; raising it over its neighbours
-     would pop. The card below covers its bottom edge, never its name. */
-  .project-carousel-card:hover .project-carousel-surface {
-    transform: scale(1.04);
-    box-shadow:
-      0 0 0 1px rgb(0 0 0 / 0.06),
-      0 4px 8px rgb(0 0 0 / 0.06),
-      0 40px 80px -20px rgb(0 0 0 / 0.42);
+  /* A new project's name follows its picture onto the screen. */
+  [data-live] .devices-link > span:first-child {
+    animation: devices-name 420ms var(--ease-out) backwards;
+  }
+}
+
+@keyframes devices-name {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
   }
 }
 
@@ -1641,7 +1617,7 @@ html.js .project-carousel:not([data-live]) .project-carousel-window {
     min-height: max(640px, 100svh);
   }
 
-  /* The fan anchors to the section, so the copy column aligns to the shell. */
+  /* The stage anchors to the section, so the copy column aligns to the shell. */
   .hero-grid {
     position: static;
     grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
@@ -1649,40 +1625,18 @@ html.js .project-carousel:not([data-live]) .project-carousel-window {
     padding-block: calc(var(--header-height) + 2rem) 4rem;
   }
 
-  .hero-grid .project-carousel {
+  .hero-grid .devices-stage {
     position: absolute;
-    inset: 0 0 0 auto;
-    width: 50%;
-    height: 100%;
-  }
-}
-
-@media (max-width: 1023px) {
-  /* Stacked layouts: the fan runs out to the screen's right edge instead of
-     stopping at the page margin (the hero section clips the overflow), and
-     its top and bottom dissolve rather than cutting cards off flat. */
-  .project-carousel {
-    width: auto;
-    margin-inline-end: calc(50% - 50vw);
-    overflow: clip;
-    -webkit-mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
-    mask-image: linear-gradient(to bottom, transparent, #000 12%, #000 88%, transparent);
-  }
-}
-
-/* Tablets: the fan sits below the copy across the full width, so a larger
-   circle centred further in fills the row instead of hugging the right. */
-@media (min-width: 768px) and (max-width: 1023px) {
-  .project-carousel {
-    height: 34rem;
+    inset: var(--header-height) max(1rem, 50% - 46rem) 2rem auto;
+    width: min(44%, 46rem);
+    height: auto;
+    justify-content: center;
   }
 
-  .project-carousel-window {
-    --arc-radius: min(46cqh, 40cqw);
-  }
-
-  .project-carousel-card {
-    left: 84%;
+  /* As tall as the devices, so their caption stays close. */
+  .devices-view {
+    flex: 0 1 auto;
+    aspect-ratio: 1 / 0.92;
   }
 }
 
@@ -1711,18 +1665,8 @@ html.js .project-carousel:not([data-live]) .project-carousel-window {
     gap: 0.625rem;
   }
 
-  /* A wider circle relative to the cards, so neighbours fan apart instead
-     of piling up; the outermost cards pass through the edge fades. */
-  .project-carousel {
-    height: 26rem;
-  }
-
-  .project-carousel-window {
-    --arc-radius: min(40cqh, 46cqw);
-  }
-
-  .project-carousel-card {
-    width: max(calc(var(--arc-radius) * 1.05), 190px);
+  .devices-stage {
+    height: 24rem;
   }
 }
 
@@ -5185,13 +5129,6 @@ html[data-modal-open] {
   box-shadow:
     inset 0 1px 0 var(--color-night-line),
     inset 0 -1px 0 var(--color-night-line);
-}
-
-[data-mode="dark"] .project-carousel-surface {
-  box-shadow:
-    0 0 0 1px rgb(255 255 255 / 0.08),
-    0 2px 4px rgb(0 0 0 / 0.4),
-    0 24px 48px -16px rgb(0 0 0 / 0.8);
 }
 
 [data-mode="dark"] .row-fill::before {
