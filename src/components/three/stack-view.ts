@@ -637,11 +637,14 @@ export async function createStackView(
       endDrag();
       const block = pickAt(event.clientX, event.clientY);
       if (click) {
-        // A finger covers several blocks, so it only reaches the open layer.
+        // A finger covers several blocks, so it only reaches the open layer,
+        // or the blocks a trace has slid out.
         const reachable =
           event.pointerType === "mouse" ||
           block === null ||
-          data.blocks[block].group === (state.openGroup ?? 0);
+          (state.traced !== null
+            ? layout.blocks[block].tone === "lit"
+            : data.blocks[block].group === (state.openGroup ?? 0));
         if (reachable) options.onPick?.(block);
       }
       if (event.pointerType === "mouse") setHover(block);

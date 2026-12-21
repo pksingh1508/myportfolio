@@ -15,7 +15,7 @@ export type StackState = {
   readonly hovered: number | null;
   /** Block the visitor picked. */
   readonly selected: number | null;
-  /** Traced project slug. Wins over everything else. */
+  /** Traced project slug. Decides the arrangement; a hover still lifts a block. */
   readonly traced: string | null;
 };
 
@@ -122,11 +122,12 @@ export function layoutStack(data: StackData, state: StackState): StackLayout {
   const blocks = data.blocks.map((block, index): BlockPose => {
     const slot = slots[index];
     if (project) {
-      if (!lit.has(index)) return { x: slot.x, lift: 0, z: slot.z, tone: "dim" };
+      const lift = index === state.hovered ? HOVER_LIFT : 0;
+      if (!lit.has(index)) return { x: slot.x, lift, z: slot.z, tone: "dim" };
       const row = project.blocks.filter((other) => data.blocks[other].group === block.group);
       return {
         x: (row.indexOf(index) - (row.length - 1) / 2) * COLUMN,
-        lift: 0,
+        lift,
         z: PLATE.depth / 2 + TRACE_REACH,
         tone: "lit",
       };
