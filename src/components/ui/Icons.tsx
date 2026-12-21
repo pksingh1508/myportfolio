@@ -75,6 +75,22 @@ export function CloseIcon(props: IconProps) {
   );
 }
 
+export function PauseIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5.75 4v8M10.25 4v8" />
+    </Icon>
+  );
+}
+
+export function PlayIcon(props: IconProps) {
+  return (
+    <Icon {...props}>
+      <path d="M5.5 3.75l6.5 4.25-6.5 4.25z" fill="currentColor" />
+    </Icon>
+  );
+}
+
 /*
  * Platform marks for store links. Glyph paths from Simple Icons v16.32.0
  * (CC0-1.0); the marks are trademarks of Apple Inc. and Google LLC and are

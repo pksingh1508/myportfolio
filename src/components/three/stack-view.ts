@@ -1,9 +1,7 @@
 import {
   BatchedMesh,
   Box3,
-  BoxGeometry,
   BufferGeometry,
-  CanvasTexture,
   Color,
   DirectionalLight,
   Group,
@@ -15,7 +13,6 @@ import {
   MeshStandardMaterial,
   PerspectiveCamera,
   PlaneGeometry,
-  PMREMGenerator,
   Raycaster,
   Scene,
   Texture,
@@ -26,9 +23,11 @@ import {
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { smoothDamp } from "../../lib/spring";
 import type { StackData } from "../../lib/stack-data";
+import { createRatioGuard } from "./ratio-guard";
 import { createLabelAtlas } from "./stack-labels";
 import { BLOCK, GAP_OPEN, GAP_SHUT, layoutStack, PLATE, restingSlots, type StackState } from "./stack-layout";
 import { PALETTES, type StackFinish } from "./stack-palette";
+import { createShadowTexture, createStudio } from "./studio";
 
 export type StackStats = {
   readonly calls: number;
@@ -85,13 +84,6 @@ const CLICK_SLOP = 6;
 const HOVER_GRACE_MS = 110;
 const STAGGER = 0.02;
 const LONGEST_FRAME = 1 / 30;
-const PIXEL_RATIO = 2;
-/** Slow frames lower the pixel ratio one step at a time. */
-const RATIO_STEP = 0.75;
-const SLOW_FRAME_MS = 22;
-const SAMPLE_FRAMES = 40;
-/** A step has to win at least this much, or the drawing was not the cause. */
-const WORTHWHILE = 0.9;
 /** On compact stages a trace crops the empty margin above and below. */
 const COMPACT_TRACE = 0.86;
 /** Where a block sliding forward starts to leave its plate. */
@@ -101,51 +93,6 @@ const EDGE = PLATE.depth / 2 - BLOCK.depth / 2;
 const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
 const follower = (value: number): Follower => ({ value, velocity: 0, target: value });
-
-/** Softboxes around the object: the rounded edges reflect them as clean lines. */
-function createStudio(renderer: WebGLRenderer) {
-  const studio = new Scene();
-  const box = new BoxGeometry();
-  const panels: readonly [Color, Vector3, Vector3][] = [
-    [new Color(0.32, 0.32, 0.32), new Vector3(), new Vector3(20, 20, 20)],
-    [new Color(5, 5, 5), new Vector3(0, 9, 1), new Vector3(9, 0.1, 5)],
-    [new Color(6, 6, 6), new Vector3(-9, 3, 3), new Vector3(0.1, 4, 9)],
-    [new Color(3, 3, 3), new Vector3(9, 2, -3), new Vector3(0.1, 5, 6)],
-    [new Color(1.6, 1.6, 1.6), new Vector3(1, 1, 9.5), new Vector3(10, 3, 0.1)],
-  ];
-  const materials = panels.map(([color, position, scale], index) => {
-    const material = new MeshBasicMaterial({ color, side: index === 0 ? 1 : 2 });
-    const mesh = new Mesh(box, material);
-    mesh.position.copy(position);
-    mesh.scale.copy(scale);
-    studio.add(mesh);
-    return material;
-  });
-  const generator = new PMREMGenerator(renderer);
-  const target = generator.fromScene(studio, 0.03);
-  generator.dispose();
-  box.dispose();
-  materials.forEach((material) => material.dispose());
-  return target;
-}
-
-function createShadowTexture() {
-  const canvas = document.createElement("canvas");
-  canvas.width = 256;
-  canvas.height = 256;
-  const context = canvas.getContext("2d");
-  if (context) {
-    // alphaMap reads brightness, so the empty area has to be black.
-    context.fillRect(0, 0, 256, 256);
-    // Only the shadow of a square drawn off the canvas: Safari has no
-    // canvas `filter`, and a shadow blurs the same everywhere.
-    context.shadowColor = "#fff";
-    context.shadowBlur = 44;
-    context.shadowOffsetX = 512;
-    context.fillRect(64 - 512, 64, 128, 128);
-  }
-  return new CanvasTexture(canvas);
-}
 
 /**
  * The Stack in raw Three.js. Nothing moves on its own: a new state sets
@@ -385,42 +332,11 @@ export async function createStackView(
       }
     };
 
-    let ratioLimit = PIXEL_RATIO;
-    /** What the last step down has to beat, while it is on trial. */
-    let trial: { ms: number; ratio: number } | null = null;
-    let settled = false;
-    let samples: number[] = [];
-
-    const applyRatio = () => renderer.setPixelRatio(Math.min(window.devicePixelRatio, ratioLimit));
-
-    /**
-     * Fewer pixels when frames are slow. A step that does not help is undone
-     * for good: a phone in low-power mode runs at 30 frames a second whatever
-     * is drawn, and would only get blurry labels.
-     */
-    const watchSpeed = (elapsed: number) => {
-      if (settled) return;
-      samples.push(elapsed);
-      if (samples.length < SAMPLE_FRAMES) return;
-      const median = samples.sort((a, b) => a - b)[SAMPLE_FRAMES / 2];
-      samples = [];
-      const current = Math.min(window.devicePixelRatio, ratioLimit);
-      if (trial && median > trial.ms * WORTHWHILE) {
-        ratioLimit = trial.ratio;
-        settled = true;
-      } else if (median > SLOW_FRAME_MS && current > 1) {
-        trial = { ms: median, ratio: current };
-        ratioLimit = Math.max(1, current * RATIO_STEP);
-      } else {
-        trial = null;
-        return;
-      }
-      applyRatio();
-    };
+    const ratio = createRatioGuard((value) => renderer.setPixelRatio(value));
 
     const tick = (now: number) => {
       // The first frame after a rest has no real interval behind it.
-      if (!fresh) watchSpeed(now - previous);
+      if (!fresh) ratio.sample(now - previous);
       fresh = false;
       const dt = Math.min((now - previous) / 1000, LONGEST_FRAME);
       previous = now;
@@ -539,7 +455,7 @@ export async function createStackView(
       const width = host.clientWidth;
       const height = host.clientHeight;
       if (!width || !height) return;
-      applyRatio();
+      ratio.apply();
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();

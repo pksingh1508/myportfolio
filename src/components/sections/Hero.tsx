@@ -1,22 +1,31 @@
 import type { CSSProperties } from "react";
-import { profile, heroCarouselImages } from "../../constant/data";
-import { shotPreview } from "../../constant/shot-previews";
+import { getImageProps } from "next/image";
+import { heroProjects, profile } from "../../constant/data";
 import Container from "../layout/Container";
 import SmartLink from "../ui/SmartLink";
 import NoBreak from "../ui/NoBreak";
-import ProjectCarousel from "../motion/ProjectCarousel";
+import DevicesStage from "../three/DevicesStage";
 
 /** Stagger slot for the CSS page-load entrance (see `.intro` in globals.css). */
 const step = (index: number) => ({ "--i": index }) as CSSProperties;
 
-// Built here so the previews and the data model stay out of the client bundle.
-const carouselImages = heroCarouselImages.map((image) => ({
-  ...image,
-  preview: shotPreview(image.src),
-}));
+/** Longest side a device screen needs, in pixels at double density. */
+const SCREEN_WIDTH = { laptop: 600, phone: 192 };
+
+// Built here so the image loader and the data model stay out of the client bundle.
+const devices = heroProjects.map(({ device, src, width, height, href, title }) => {
+  const shown = SCREEN_WIDTH[device];
+  const { props } = getImageProps({
+    src,
+    alt: "",
+    width: shown,
+    height: Math.round((shown * height) / width),
+  });
+  return { device, title, href, picture: props.src };
+});
 
 /**
- * Identity and a scroll-responsive circular fan of project previews. The
+ * Identity beside a 3D laptop and phone that play the projects. The
  * entrance is pure CSS: it plays on first paint, needs no hydration, and
  * always ends on the visible server-rendered copy.
  */
@@ -52,7 +61,7 @@ export default function Hero() {
             </SmartLink>
           </p>
         </div>
-        <ProjectCarousel images={carouselImages} />
+        <DevicesStage items={devices} />
       </Container>
     </section>
   );

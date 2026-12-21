@@ -749,16 +749,19 @@ assertUniqueProjectSlugs(projects);
 assertAccessibleProjectMedia(projects);
 
 /**
- * Landing-page rotating fan. Each card links to its case study. Decorative
- * images (alt stays empty; the link label carries identity). `hackathonwallah`
- * is intentionally excluded until it gets a project page, so every visible
- * card has a destination.
+ * Projects shown on the hero's laptop and phone, in playing order; each links
+ * to its case study. The laptop shows a screenshot, the phone an app icon.
+ * The first entry of each device is what the still image shows: capture it
+ * again after changing either. `hackathonwallah` is left out until it gets a
+ * project page.
  */
-export const heroCarouselImages = [
-  { src: projectImages.eucareerserwis, alt: "", width: 3208, height: 1912, href: "/work/eu-career-serwis", title: "EU Career Serwis" },
-  { src: projectImages.eucrm, alt: "", width: 3420, height: 1914, href: "/work/crm-lead-management", title: "CRM – Lead Management" },
-  { src: projectImages.euprimeserwis, alt: "", width: 2972, height: 1920, href: "/work/eu-prime-serwis", title: "EU Prime Serwis" },
-  { src: projectImages.euworksupport, alt: "", width: 3272, height: 1916, href: "/work/eu-work-support", title: "EU Work Support" },
-  { src: projectImages.invoice, alt: "", width: 3400, height: 1914, href: "/work/invoice-generator", title: "Invoice Generator" },
-  { src: projectImages.learnifi, alt: "", width: 3420, height: 1918, href: "/work/learnifi", title: "LearniFi" },
-];
+export const heroProjects = [
+  { device: "laptop", src: projectImages.eucareerserwis, width: 3208, height: 1912, href: "/work/eu-career-serwis", title: "EU Career Serwis" },
+  { device: "phone", src: "/images/project/dhh-icon.png", width: 1024, height: 1024, href: "/work/dhh-health-fitness", title: "DHH Health & Fitness" },
+  { device: "laptop", src: projectImages.eucrm, width: 3420, height: 1914, href: "/work/crm-lead-management", title: "CRM – Lead Management" },
+  { device: "laptop", src: projectImages.euprimeserwis, width: 2972, height: 1920, href: "/work/eu-prime-serwis", title: "EU Prime Serwis" },
+  { device: "laptop", src: projectImages.euworksupport, width: 3272, height: 1916, href: "/work/eu-work-support", title: "EU Work Support" },
+  { device: "phone", src: "/images/project/mj-icon.png", width: 1024, height: 1024, href: "/work/mj-movie-journal", title: "MJ — Movie Journal" },
+  { device: "laptop", src: projectImages.invoice, width: 3400, height: 1914, href: "/work/invoice-generator", title: "Invoice Generator" },
+  { device: "laptop", src: projectImages.learnifi, width: 3420, height: 1918, href: "/work/learnifi", title: "LearniFi" },
+] as const;
