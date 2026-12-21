@@ -178,6 +178,11 @@ p {
   border-radius: 6px;
 }
 
+/* Headings take focus from in-page links only to place the reader there. */
+:is(h1, h2)[tabindex="-1"]:focus-visible {
+  outline: none;
+}
+
 a {
   color: inherit;
   text-decoration-line: underline;
@@ -1507,7 +1512,10 @@ html:not(.js) .site-header .brand {
   min-height: 0;
   container-type: size;
   /* The ground shadow fades out before it meets the canvas edge. */
-  mask-image: linear-gradient(to right, transparent, #000 8%, #000 94%, transparent);
+  mask-image:
+    linear-gradient(to right, transparent, #000 8%, #000 94%, transparent),
+    linear-gradient(#000 95%, transparent);
+  mask-composite: intersect;
 }
 
 .devices-host,
@@ -1601,7 +1609,7 @@ html:not(.js) .site-header .brand {
 
   /* A new project's name follows its picture onto the screen. */
   [data-live] .devices-link > span:first-child {
-    animation: devices-name 420ms var(--ease-out) backwards;
+    animation: devices-name 520ms var(--ease-out) 180ms backwards;
   }
 }
 

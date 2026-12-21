@@ -39,7 +39,9 @@ export default function DevicesStage({ items }: DevicesStageProps) {
   const reducedMotion = useReducedMotionPreference();
   const covered = usePathname() !== "/";
   const [live, setLive] = useState(false);
+  /** The project that should be on screen, and the one that is. */
   const [index, setIndex] = useState(0);
+  const [shown, setShown] = useState(0);
   const [paused, setPaused] = useState(false);
   const [held, setHeld] = useState(false);
   const [onScreen, setOnScreen] = useState(true);
@@ -61,6 +63,7 @@ export default function DevicesStage({ items }: DevicesStageProps) {
       view.current = null;
       setLive(false);
       setIndex(0);
+      setShown(0);
     };
     const start = async () => {
       const { createDevicesView } = await import("./devices-view");
@@ -71,7 +74,10 @@ export default function DevicesStage({ items }: DevicesStageProps) {
         onFail: drop,
         onPick: (item) => {
           // The link stays the one way in, so focus returns to it afterwards.
-          flushSync(() => setIndex(item));
+          flushSync(() => {
+            setIndex(item);
+            setShown(item);
+          });
           link.current?.focus({ preventScroll: true });
           link.current?.click();
         },
@@ -119,21 +125,29 @@ export default function DevicesStage({ items }: DevicesStageProps) {
   }, []);
 
   useEffect(() => {
-    if (live) view.current?.show(index);
+    if (!live) return;
+    let current = true;
+    // The name changes with the picture, even when that loads slowly.
+    view.current?.show(index).then(() => {
+      if (current) setShown(index);
+    });
+    return () => {
+      current = false;
+    };
   }, [live, index]);
 
   useEffect(() => {
     if (live) view.current?.setPaused(paused || covered);
   }, [live, paused, covered]);
 
-  const playing = live && !paused && !held && !covered && onScreen;
+  const playing = live && shown === index && !paused && !held && !covered && onScreen;
   useEffect(() => {
     if (!playing) return;
     const timer = window.setTimeout(() => setIndex((index + 1) % items.length), HOLD_MS);
     return () => window.clearTimeout(timer);
   }, [playing, index, items.length]);
 
-  const item = items[index];
+  const item = items[shown];
   return (
     <div ref={root} className="devices-stage" data-live={live || undefined}>
       <div className="devices-view" aria-hidden="true">

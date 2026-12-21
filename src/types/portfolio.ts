@@ -159,6 +159,23 @@ export type Project = {
   };
 };
 
+type HeroPicture = {
+  readonly src: string;
+  readonly width: number;
+  readonly height: number;
+};
+
+/** One entry of the hero's laptop and phone. */
+export type HeroProject = HeroPicture & {
+  readonly device: "laptop" | "phone";
+  readonly href: string;
+  readonly title: string;
+  /** `src` is an app icon, drawn on a plain screen, not a screenshot. */
+  readonly icon?: true;
+  /** The app's website, shown on the laptop at the same time. */
+  readonly website?: HeroPicture;
+};
+
 export type EducationItem = {
   readonly id: string;
   readonly qualification: string;

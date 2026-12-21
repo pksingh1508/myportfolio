@@ -12,8 +12,10 @@ const step = (index: number) => ({ "--i": index }) as CSSProperties;
 /** Longest side a device screen needs, in pixels at double density. */
 const SCREEN_WIDTH = { laptop: 600, phone: 192 };
 
-// Built here so the image loader and the data model stay out of the client bundle.
-const devices = heroProjects.map(({ device, src, width, height, href, title }) => {
+const pictureFor = (
+  device: keyof typeof SCREEN_WIDTH,
+  { src, width, height }: { readonly src: string; readonly width: number; readonly height: number },
+) => {
   const shown = SCREEN_WIDTH[device];
   const { props } = getImageProps({
     src,
@@ -21,8 +23,18 @@ const devices = heroProjects.map(({ device, src, width, height, href, title }) =
     width: shown,
     height: Math.round((shown * height) / width),
   });
-  return { device, title, href, picture: props.src };
-});
+  return props.src;
+};
+
+// Built here so the image loader and the data model stay out of the client bundle.
+const devices = heroProjects.map((project) => ({
+  device: project.device,
+  title: project.title,
+  href: project.href,
+  icon: project.icon ?? false,
+  picture: pictureFor(project.device, project),
+  website: project.website ? pictureFor("laptop", project.website) : null,
+}));
 
 /**
  * Identity beside a 3D laptop and phone that play the projects. The
