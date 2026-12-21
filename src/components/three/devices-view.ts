@@ -1,14 +1,16 @@
 import {
+  AdditiveBlending,
+  BoxGeometry,
   type BufferGeometry,
   CanvasTexture,
+  CircleGeometry,
   Color,
   DirectionalLight,
+  CylinderGeometry,
   ExtrudeGeometry,
   Group,
-  InstancedMesh,
   LinearMipmapLinearFilter,
   type Material,
-  Matrix4,
   Mesh,
   MeshBasicMaterial,
   MeshStandardMaterial,
@@ -26,7 +28,7 @@ import {
   WebGLRenderer,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
-import { toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
+import { mergeGeometries, toCreasedNormals } from "three/addons/utils/BufferGeometryUtils.js";
 import { smoothDamp } from "../../lib/spring";
 import type { ColorMode } from "../../lib/theme";
 import { createRatioGuard } from "./ratio-guard";
@@ -35,8 +37,11 @@ import { createShadowTexture, createStudio } from "./studio";
 export type DeviceItem = {
   readonly device: "laptop" | "phone";
   readonly title: string;
-  /** Screenshot for the laptop, app icon for the phone. */
   readonly picture: string;
+  /** The picture is an app icon, to be drawn on a plain screen. */
+  readonly icon: boolean;
+  /** For an app with a website: what the laptop shows meanwhile. */
+  readonly website: string | null;
 };
 
 type DevicesViewOptions = {
@@ -48,7 +53,8 @@ type DevicesViewOptions = {
 };
 
 export type DevicesView = {
-  readonly show: (item: number) => void;
+  /** Resolves when the item starts to slide in, which can wait for its picture. */
+  readonly show: (item: number) => Promise<void>;
   readonly setMode: (mode: ColorMode) => void;
   /** Stops the idle sway; the pointer and scrolling still answer. */
   readonly setPaused: (paused: boolean) => void;
@@ -61,16 +67,18 @@ const follower = (value = 0): Follower => ({ value, velocity: 0, target: value }
 /** Laptop and phone, in scene units. */
 const BASE = { width: 3.3, depth: 2.2, height: 0.1, radius: 0.15 };
 const LID = { height: 2.14, thickness: 0.055, bezel: 0.065 };
-const PHONE = { width: 0.8, height: 1.68, thickness: 0.085, radius: 0.14, bezel: 0.04 };
+const PHONE = { width: 0.8, height: 1.68, thickness: 0.085, radius: 0.15, bezel: 0.034 };
 /** Lid rotation from upright: leaning back, and lying on the keyboard. */
 const LID_OPEN = -0.27;
+/** Top of the keys, above the ground the laptop stands on. */
+const KEY_TOP = BASE.height + 0.031;
 const LID_SHUT = Math.PI / 2;
 
 /**
  * The part of the scene that always fits the stage. The still image shows
  * the same rectangle; `.devices-poster` in globals.css holds its ratio.
  */
-const FRAME = { width: 4.5, height: 4.05, centerY: 1.12 };
+const FRAME = { width: 4.5, height: 4.05, centerY: 0.98 };
 const DISTANCE = 13;
 const VIEW_DIRECTION = new Vector3(0, 0.3, 1).normalize();
 const HEADING = -0.4;
@@ -83,12 +91,15 @@ const TURN_LIMIT = 0.85;
 const TURN_PER_PIXEL = 0.006;
 const CLICK_SLOP = 6;
 /** Seconds one project takes to slide over the last. */
-const SWAP_SECONDS = 0.95;
+const SWAP_SECONDS = 1.05;
+/** The sway eases in after the still, and out when paused. */
+const PACE_TIME = 0.9;
+const HOVER_TIME = 0.3;
 const LONGEST_FRAME = 1 / 30;
 
 const LOOKS = {
-  light: { body: 0xededed, keys: 0x1d1d1d, well: 0x121212, pad: 0xe0e0e0, mark: 0x8c8c8c, metalness: 0.4, roughness: 0.34, environment: 0.75, key: 1.8, rim: 0.6, shadow: 0.26 },
-  dark: { body: 0x585858, keys: 0x101010, well: 0x070707, pad: 0x484848, mark: 0xa3a3a3, metalness: 0.7, roughness: 0.36, environment: 0.7, key: 1.6, rim: 3, shadow: 0.6 },
+  light: { body: 0xededed, keys: 0x222222, frame: 0xf4f4f4, pad: 0xe2e2e2, mark: 0x8c8c8c, line: 0x9a9a9a, metalness: 0.5, roughness: 0.33, environment: 0.88, key: 1.95, rim: 0.7, shadow: 0.26, glow: 0.05 },
+  dark: { body: 0x585858, keys: 0x1a1a1a, frame: 0x8a8a8a, pad: 0x4a4a4a, mark: 0xa3a3a3, line: 0x2a2a2a, metalness: 0.78, roughness: 0.35, environment: 0.78, key: 1.6, rim: 3, shadow: 0.6, glow: 0.16 },
 } as const;
 
 /** Key widths per row, in key units; every row adds up to 15. */
@@ -100,6 +111,16 @@ const KEY_ROWS = [
   [2.3, ...Array.from({ length: 10 }, () => 1), 2.7],
   [1, 1, 1.1, 1.3, 5.3, 1.3, 1, 1, 1, 1],
 ];
+
+/** What each key says, row by row, in the order of KEY_ROWS. */
+const LEGENDS = [
+  "esc F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 ⏻",
+  "` 1 2 3 4 5 6 7 8 9 0 - = delete",
+  "tab Q W E R T Y U I O P [ ] \\",
+  "caps A S D F G H J K L ; ' return",
+  "shift Z X C V B N M , . / shift",
+  "fn ⌃ ⌥ ⌘ _ ⌘ ⌥ ← ↕ →",
+].map((row) => row.split(" "));
 
 const breathe = () => new Promise<void>((resolve) => setTimeout(resolve, 0));
 
@@ -152,27 +173,47 @@ uniform vec2 nextCrop;
 uniform vec2 size;
 uniform float radius;
 uniform float slide;
-uniform float gray;
+uniform float lastGray;
+uniform float nextGray;
 uniform float shine;
-vec3 look(sampler2D picture, vec2 crop, vec2 at) {
+vec3 look(sampler2D picture, vec2 crop, float gray, vec2 at) {
   // Cropped evenly at the sides, and from the bottom.
-  return texture2D(picture, vec2(0.5 + (at.x - 0.5) * crop.x, 1.0 - (1.0 - at.y) * crop.y)).rgb;
+  vec3 color = texture2D(picture, vec2(0.5 + (at.x - 0.5) * crop.x, 1.0 - (1.0 - at.y) * crop.y)).rgb;
+  return mix(color, vec3(dot(color, vec3(0.2126, 0.7152, 0.0722))), gray);
 }
 void main() {
   vec3 color = vUv.y < slide
-    ? look(next, nextCrop, vec2(vUv.x, vUv.y + 1.0 - slide))
-    : look(last, lastCrop, vec2(vUv.x, vUv.y - slide * 0.25)) * (1.0 - 0.45 * slide);
-  color = mix(color, vec3(dot(color, vec3(0.2126, 0.7152, 0.0722))), gray);
+    ? look(next, nextCrop, nextGray, vec2(vUv.x, vUv.y + 1.0 - slide))
+    : look(last, lastCrop, lastGray, vec2(vUv.x, vUv.y - slide * 0.25))
+      * (1.0 - 0.4 * slide)
+      // The arriving picture lies on top and shades the one it covers.
+      * mix(1.0, 0.7 + 0.3 * smoothstep(0.0, 0.14, vUv.y - slide), smoothstep(0.0, 0.1, slide));
   // Window light across the glass; it travels as the device turns.
   float band = vUv.x * 0.8 + vUv.y * 0.6 - shine;
-  color += 0.05 * smoothstep(0.0, 0.5, band) * smoothstep(1.1, 0.5, band);
+  color += 0.045 * smoothstep(0.0, 0.5, band) * smoothstep(1.1, 0.5, band);
   vec2 corner = abs(vUv - 0.5) * size - size * 0.5 + radius;
   float edge = length(max(corner, 0.0)) - radius;
   gl_FragColor = vec4(color, 1.0 - smoothstep(-fwidth(edge), 0.0, edge));
   #include <colorspace_fragment>
 }`;
 
-function createScreen(width: number, height: number, radius: number, gray: boolean) {
+/** Light from the screen on the keyboard: the picture, blurred by its own mipmaps. */
+const GLOW_FRAGMENT = `
+varying vec2 vUv;
+uniform sampler2D last;
+uniform sampler2D next;
+uniform float slide;
+uniform float strength;
+void main() {
+  vec2 at = vec2(vUv.x, 0.12 + 0.5 * (1.0 - vUv.y));
+  vec3 color = mix(texture2D(last, at, 7.0).rgb, texture2D(next, at, 7.0).rgb, slide);
+  float reach = vUv.y * vUv.y * smoothstep(0.0, 0.16, vUv.x) * smoothstep(1.0, 0.84, vUv.x);
+  // No alpha: this only adds light, and must not fill in the empty canvas.
+  gl_FragColor = vec4(color * reach * strength, 0.0);
+  #include <colorspace_fragment>
+}`;
+
+function createScreen(width: number, height: number, radius: number) {
   const blank = new Texture();
   const uniforms = {
     last: { value: blank },
@@ -182,7 +223,8 @@ function createScreen(width: number, height: number, radius: number, gray: boole
     size: { value: new Vector2(width, height) },
     radius: { value: radius },
     slide: { value: 1 },
-    gray: { value: gray ? 1 : 0 },
+    lastGray: { value: 0 },
+    nextGray: { value: 0 },
     shine: { value: 0 },
   };
   const material = new ShaderMaterial({
@@ -199,12 +241,14 @@ function createScreen(width: number, height: number, radius: number, gray: boole
     uniforms,
     /** Item on this screen, or on its way there. */
     item: -1,
-    show(texture: Texture, instant: boolean) {
+    show(texture: Texture, gray: boolean, instant: boolean) {
       const { width: w, height: h } = texture.image as { width: number; height: number };
       const wanted = width / height;
       uniforms.last.value = uniforms.next.value;
       uniforms.lastCrop.value.copy(uniforms.nextCrop.value);
+      uniforms.lastGray.value = uniforms.nextGray.value;
       uniforms.next.value = texture;
+      uniforms.nextGray.value = gray ? 1 : 0;
       uniforms.nextCrop.value.set(Math.min(1, wanted / (w / h)), Math.min(1, w / h / wanted));
       progress = instant ? 1 : 0;
       uniforms.slide.value = progress;
@@ -214,15 +258,17 @@ function createScreen(width: number, height: number, radius: number, gray: boole
       if (progress === 1) return false;
       progress = Math.min(1, progress + dt / SWAP_SECONDS);
       uniforms.slide.value =
-        progress < 0.5 ? 8 * progress ** 4 : 1 - (-2 * progress + 2) ** 4 / 2;
+        progress < 0.5 ? 4 * progress ** 3 : 1 - (-2 * progress + 2) ** 3 / 2;
       return true;
     },
+    /** Rises and falls once per swap: 0 at rest, 1 halfway. */
+    swell: () => Math.sin(Math.PI * uniforms.slide.value),
   };
 }
 
 const fontFamily = () => getComputedStyle(document.body).fontFamily;
 
-/** The app's icon and name on a light screen: neither app has screenshots. */
+/** An app's icon and name on a light screen, until it has a screenshot. */
 function drawApp(icon: HTMLImageElement, title: string) {
   const canvas = document.createElement("canvas");
   canvas.width = 560;
@@ -235,9 +281,6 @@ function drawApp(icon: HTMLImageElement, title: string) {
   context.fillStyle = shade;
   context.fillRect(0, 0, canvas.width, canvas.height);
   context.fillStyle = "#0a0a0a";
-  context.beginPath();
-  context.roundRect(190, 30, 180, 50, 25);
-  context.fill();
   const size = 270;
   const x = (canvas.width - size) / 2;
   context.save();
@@ -280,6 +323,114 @@ function drawMark() {
   return canvas;
 }
 
+/** All keys as one mesh, lying flat around the origin, and their legends. */
+function createKeyboard(width: number, depth: number) {
+  const unit = (width - 0.05) / 15;
+  const rowDepth = (depth - 0.05) / (KEY_ROWS.length - 0.4);
+  const gap = 0.026;
+  const legends = document.createElement("canvas");
+  legends.width = 2048;
+  legends.height = Math.round((2048 * depth) / width);
+  const scale = legends.width / width;
+  const context = legends.getContext("2d");
+  if (context) {
+    // alphaMap reads brightness, so the empty area has to be black.
+    context.fillRect(0, 0, legends.width, legends.height);
+    context.fillStyle = "#fff";
+    context.textAlign = "center";
+    context.textBaseline = "middle";
+  }
+  const parts: BufferGeometry[] = [];
+  let z = -depth / 2 + 0.025;
+  KEY_ROWS.forEach((row, rowIndex) => {
+    const deep = rowIndex === 0 ? rowDepth * 0.6 : rowDepth;
+    let x = -width / 2 + 0.025;
+    row.forEach((units, index) => {
+      const middle = x + (units * unit) / 2;
+      parts.push(
+        new RoundedBoxGeometry(units * unit - gap, 0.05, deep - gap, 3, 0.016).translate(middle, 0.004, z + deep / 2),
+      );
+      const legend = LEGENDS[rowIndex][index];
+      if (context && legend !== "_") {
+        const size = rowIndex === 0 ? 22 : legend.length > 1 ? 26 : 42;
+        context.font = `500 ${size}px ${fontFamily()}`;
+        context.fillText(legend, (middle + width / 2) * scale, (z + deep / 2 + depth / 2) * scale);
+      }
+      x += units * unit;
+    });
+    z += deep;
+  });
+  const geometry = mergeGeometries(parts);
+  parts.forEach((part) => part.dispose());
+  return { geometry, legends };
+}
+
+/** Rows of fine holes either side of the keyboard. */
+function drawGrille() {
+  const canvas = document.createElement("canvas");
+  canvas.width = 64;
+  canvas.height = 594;
+  const context = canvas.getContext("2d");
+  if (context) {
+    context.fillRect(0, 0, canvas.width, canvas.height);
+    context.fillStyle = "#fff";
+    for (let row = 0; row < 66; row += 1) {
+      for (let column = 0; column < 7; column += 1) {
+        context.beginPath();
+        context.arc(5 + column * 9, 5 + row * 9, 2.3, 0, Math.PI * 2);
+        context.fill();
+      }
+    }
+  }
+  const texture = new CanvasTexture(canvas);
+  texture.anisotropy = 8;
+  const material = new MeshBasicMaterial({
+    color: 0x101010,
+    alphaMap: texture,
+    transparent: true,
+    opacity: 0.75,
+    depthWrite: false,
+  });
+  material.addEventListener("dispose", () => texture.dispose());
+  return material;
+}
+
+/** Two USB-C ports and a round one, on the laptop's left (-1) or right (1). */
+function portsGeometry(side: number) {
+  const parts = [
+    panel(0.1, 0.034, 0.017).translate(side * 0.72, BASE.height / 2, 0),
+    panel(0.1, 0.034, 0.017).translate(side * 0.54, BASE.height / 2, 0),
+    new CircleGeometry(0.019, 20).translate(side * 0.38, BASE.height / 2, 0),
+  ];
+  const merged = mergeGeometries(parts).rotateY((side * Math.PI) / 2);
+  parts.forEach((part) => part.dispose());
+  return merged;
+}
+
+function buttonsGeometry() {
+  const x = PHONE.width / 2;
+  const button = (side: number, y: number, length: number) =>
+    new RoundedBoxGeometry(0.026, length, 0.034, 3, 0.011).translate(side * x, y, -PHONE.thickness / 2);
+  const parts = [button(1, 0.27, 0.26), button(-1, 0.52, 0.09), button(-1, 0.32, 0.16), button(-1, 0.12, 0.16)];
+  const merged = mergeGeometries(parts);
+  parts.forEach((part) => part.dispose());
+  return merged;
+}
+
+/** Thin bands in the frame, just proud of the metal. */
+function antennasGeometry() {
+  const parts = [-1, 1].map((side) =>
+    new BoxGeometry(PHONE.width + 0.0015, 0.011, PHONE.thickness - 0.044).translate(
+      0,
+      side * (PHONE.height / 2 - 0.2),
+      -PHONE.thickness / 2,
+    ),
+  );
+  const merged = mergeGeometries(parts);
+  parts.forEach((part) => part.dispose());
+  return merged;
+}
+
 /**
  * The hero's laptop and phone in raw Three.js: the laptop plays the web
  * projects, the phone the mobile apps. They sway slightly, lean toward the
@@ -320,11 +471,17 @@ export async function createDevicesView(
     const camera = new PerspectiveCamera(20, 1, 4, 40);
     await breathe();
 
+    const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
     const metal = own(new MeshStandardMaterial());
     const padMetal = own(new MeshStandardMaterial());
-    const keyPlastic = own(new MeshStandardMaterial({ roughness: 0.62 }));
-    const well = own(new MeshStandardMaterial({ roughness: 0.8 }));
-    const glass = own(new MeshStandardMaterial({ color: 0x050505, roughness: 0.25 }));
+    const keyPlastic = own(new MeshStandardMaterial({ roughness: 0.55, envMapIntensity: 0.55 }));
+    const frameMetal = own(new MeshStandardMaterial({ metalness: 0.95, roughness: 0.27 }));
+    const hingeMetal = own(new MeshStandardMaterial({ color: 0x1c1c1c, metalness: 0.6, roughness: 0.4 }));
+    // Unlit: gaps and ports are holes, and holes catch no light.
+    const well = own(new MeshBasicMaterial({ color: 0x050505 }));
+    const line = own(new MeshBasicMaterial());
+    const glass = own(new MeshStandardMaterial({ color: 0x040404, roughness: 0.16, envMapIntensity: 0.3 }));
+    const lens = own(new MeshStandardMaterial({ color: 0x161616, roughness: 0.08 }));
 
     const stage = new Group();
     const laptop = new Group();
@@ -332,7 +489,7 @@ export async function createDevicesView(
     stage.add(laptop);
 
     const base = new Mesh(
-      own(slab(BASE.width, BASE.depth, BASE.height, BASE.radius, 0.022).rotateX(-Math.PI / 2)),
+      own(slab(BASE.width, BASE.depth, BASE.height, BASE.radius, 0.028).rotateX(-Math.PI / 2)),
       metal,
     );
     laptop.add(base);
@@ -341,35 +498,37 @@ export async function createDevicesView(
       mesh.position.set(0, y, z);
       laptop.add(mesh);
     };
-    const deck = { width: 2.86, depth: 1.08, z: -0.36 };
-    flat(panel(deck.width, deck.depth, 0.05), well, BASE.height + 0.003, deck.z);
-    flat(panel(1.16, 0.7, 0.05), padMetal, BASE.height + 0.003, 0.65);
+    const deck = { width: 2.72, depth: 1.1, z: -0.36 };
+    flat(panel(deck.width, deck.depth, 0.06), well, BASE.height + 0.002, deck.z);
+    flat(panel(1.21, 0.73, 0.06), line, BASE.height + 0.002, 0.66);
+    flat(panel(1.198, 0.718, 0.055), padMetal, BASE.height + 0.0035, 0.66);
+    // The scoop that opens the lid.
+    flat(panel(0.44, 0.03, 0.015), line, BASE.height + 0.002, BASE.depth / 2 - 0.036);
+    const grille = own(drawGrille());
+    for (const side of [-1, 1]) {
+      const speaker = new Mesh(own(new PlaneGeometry(0.11, 1.02).rotateX(-Math.PI / 2)), grille);
+      speaker.position.set(side * 1.475, BASE.height + 0.002, deck.z);
+      laptop.add(speaker);
+      const ports = new Mesh(own(portsGeometry(side)), well);
+      ports.position.x = side * (BASE.width / 2 + 0.001);
+      laptop.add(ports);
+    }
+    const hinge = new Mesh(own(new CylinderGeometry(0.034, 0.034, 2.62, 20).rotateZ(Math.PI / 2)), hingeMetal);
+    hinge.position.set(0, BASE.height + 0.004, -BASE.depth / 2 + 0.03);
+    laptop.add(hinge);
 
-    const unit = (deck.width - 0.05) / 15;
-    const gap = 0.022;
-    const rowDepth = (deck.depth - 0.05) / (KEY_ROWS.length - 0.4);
-    const keys = new InstancedMesh(
-      own(new RoundedBoxGeometry(1, 0.03, 1, 2, 0.012)),
-      keyPlastic,
-      KEY_ROWS.reduce((sum, row) => sum + row.length, 0),
+    const keyboard = createKeyboard(deck.width, deck.depth);
+    const keys = new Mesh(own(keyboard.geometry), keyPlastic);
+    keys.position.set(0, BASE.height + 0.002, deck.z);
+    const legendTexture = own(new CanvasTexture(keyboard.legends));
+    legendTexture.anisotropy = anisotropy;
+    const legends = new Mesh(
+      own(new PlaneGeometry(deck.width, deck.depth).rotateX(-Math.PI / 2)),
+      own(new MeshBasicMaterial({ color: 0xb4b4b4, alphaMap: legendTexture, transparent: true, depthWrite: false })),
     );
-    disposables.push(keys);
-    const matrix = new Matrix4();
-    let count = 0;
-    let z = deck.z - deck.depth / 2 + 0.025;
-    KEY_ROWS.forEach((row, index) => {
-      const depth = index === 0 ? rowDepth * 0.6 : rowDepth;
-      let x = -deck.width / 2 + 0.025;
-      for (const width of row) {
-        matrix.makeScale(width * unit - gap, 1, depth - gap);
-        matrix.setPosition(x + (width * unit) / 2, BASE.height + 0.014, z + depth / 2);
-        keys.setMatrixAt(count, matrix);
-        count += 1;
-        x += width * unit;
-      }
-      z += depth;
-    });
-    laptop.add(keys);
+    legends.position.set(0, KEY_TOP + 0.001, deck.z);
+    laptop.add(keys, legends);
+    await breathe();
 
     const lid = new Group();
     lid.position.set(0, BASE.height + 0.004, -BASE.depth / 2 + 0.03);
@@ -382,7 +541,7 @@ export async function createDevicesView(
     );
     const lidGlass = new Mesh(own(panel(BASE.width - 0.03, LID.height - 0.03, BASE.radius - 0.015)), glass);
     lidGlass.position.set(0, LID.height / 2, 0.003);
-    const laptopScreen = createScreen(BASE.width - LID.bezel * 2, LID.height - LID.bezel * 2 - 0.05, 0.05, false);
+    const laptopScreen = createScreen(BASE.width - LID.bezel * 2, LID.height - LID.bezel * 2 - 0.05, 0.05);
     laptopScreen.mesh.position.set(0, LID.height / 2 + 0.025, 0.007);
     const markMaterial = own(
       new MeshBasicMaterial({ alphaMap: own(new CanvasTexture(drawMark())), transparent: true }),
@@ -391,15 +550,36 @@ export async function createDevicesView(
     mark.position.set(0, LID.height / 2, -LID.thickness - 0.004);
     // Reads upright from the front once the lid is shut.
     mark.rotation.x = Math.PI;
-    lid.add(lidBody, lidGlass, laptopScreen.mesh, mark);
+    const webcam = new Mesh(own(new CircleGeometry(0.011, 20)), lens);
+    webcam.position.set(0, LID.height - 0.036, 0.006);
+    lid.add(lidBody, lidGlass, laptopScreen.mesh, mark, webcam);
+    const glowMaterial = own(
+      new ShaderMaterial({
+        uniforms: {
+          last: laptopScreen.uniforms.last,
+          next: laptopScreen.uniforms.next,
+          slide: laptopScreen.uniforms.slide,
+          strength: { value: 0 },
+        },
+        vertexShader: SCREEN_VERTEX,
+        fragmentShader: GLOW_FRAGMENT,
+        blending: AdditiveBlending,
+        premultipliedAlpha: true,
+        transparent: true,
+        depthWrite: false,
+      }),
+    );
+    const glow = new Mesh(own(new PlaneGeometry(BASE.width - 0.1, 1.5).rotateX(-Math.PI / 2)), glowMaterial);
+    glow.position.set(0, KEY_TOP + 0.004, -BASE.depth / 2 + 0.81);
+    laptop.add(glow);
 
     const phone = new Group();
     stage.add(phone);
     const phoneBody = new Mesh(
       own(
-        slab(PHONE.width, PHONE.height, PHONE.thickness, PHONE.radius, 0.026).translate(0, 0, -PHONE.thickness),
+        slab(PHONE.width, PHONE.height, PHONE.thickness, PHONE.radius, 0.024).translate(0, 0, -PHONE.thickness),
       ),
-      metal,
+      frameMetal,
     );
     const phoneGlass = new Mesh(own(panel(PHONE.width - 0.03, PHONE.height - 0.03, PHONE.radius - 0.015)), glass);
     phoneGlass.position.z = 0.002;
@@ -407,10 +587,15 @@ export async function createDevicesView(
       PHONE.width - PHONE.bezel * 2,
       PHONE.height - PHONE.bezel * 2,
       PHONE.radius - PHONE.bezel,
-      true,
     );
     phoneScreen.mesh.position.z = 0.005;
-    phone.add(phoneBody, phoneGlass, phoneScreen.mesh);
+    const island = new Mesh(own(panel(0.21, 0.058, 0.029)), well);
+    island.position.set(0, PHONE.height / 2 - 0.088, 0.007);
+    const selfie = new Mesh(own(new CircleGeometry(0.016, 24)), lens);
+    selfie.position.set(0.072, PHONE.height / 2 - 0.088, 0.009);
+    const buttons = new Mesh(own(buttonsGeometry()), frameMetal);
+    const antennas = new Mesh(own(antennasGeometry()), line);
+    phone.add(phoneBody, phoneGlass, phoneScreen.mesh, island, selfie, buttons, antennas);
     for (const screen of [laptopScreen, phoneScreen]) {
       disposables.push(screen.mesh.geometry, screen.material);
     }
@@ -428,7 +613,15 @@ export async function createDevicesView(
     laptopShadow.position.y = -0.42;
     laptopShadow.scale.set(5, 1, 3.6);
     laptopShadow.renderOrder = -1;
-    stage.add(laptopShadow);
+    const phoneShadow = new Mesh(shadowPlane, shadowMaterial);
+    phoneShadow.position.set(1.4, -0.419, 1.02);
+    phoneShadow.renderOrder = -1;
+    stage.add(laptopShadow, phoneShadow);
+    // And the softer one the phone leaves on the deck behind it.
+    const deckShadow = new Mesh(shadowPlane, own(shadowMaterial.clone()));
+    deckShadow.position.set(1.08, BASE.height + 0.005, 0.62);
+    deckShadow.scale.set(1.1, 1, 0.94);
+    laptop.add(deckShadow);
 
     const applyMode = () => {
       const look = LOOKS[mode];
@@ -436,7 +629,8 @@ export async function createDevicesView(
       paint(metal, look.body);
       paint(padMetal, look.pad);
       paint(keyPlastic, look.keys);
-      paint(well, look.well);
+      paint(frameMetal, look.frame);
+      line.color.set(look.line);
       markMaterial.color.set(look.mark);
       for (const material of [metal, padMetal]) {
         material.metalness = look.metalness;
@@ -450,21 +644,16 @@ export async function createDevicesView(
 
     /* ---- Pictures ---- */
 
-    const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-    const textures = new Map<number, Promise<Texture>>();
-    const load = (index: number) => {
-      let texture = textures.get(index);
+    const textures = new Map<string, Promise<Texture>>();
+    const load = (source: string, iconOf: string | null) => {
+      let texture = textures.get(source);
       if (!texture) {
         texture = (async () => {
-          const item = items[index];
           const image = new Image();
-          image.src = item.picture;
+          image.src = source;
           await image.decode();
           signal.throwIfAborted();
-          const made =
-            item.device === "phone"
-              ? new CanvasTexture(drawApp(image, item.title))
-              : new Texture(image);
+          const made = iconOf === null ? new Texture(image) : new CanvasTexture(drawApp(image, iconOf));
           made.colorSpace = SRGBColorSpace;
           made.minFilter = LinearMipmapLinearFilter;
           made.anisotropy = anisotropy;
@@ -474,10 +663,18 @@ export async function createDevicesView(
           renderer.initTexture(made);
           return made;
         })();
-        textures.set(index, texture);
+        // A failed picture is tried again the next time round.
+        texture.catch(() => textures.delete(source));
+        textures.set(source, texture);
       }
       return texture;
     };
+    /** Everything an item puts on the two screens. */
+    const picturesOf = (item: DeviceItem) =>
+      [
+        { screen: item.device === "phone" ? phoneScreen : laptopScreen, source: item.picture, icon: item.icon },
+        ...(item.website ? [{ screen: laptopScreen, source: item.website, icon: false }] : []),
+      ].map((part) => ({ ...part, texture: load(part.source, part.icon ? item.title : null) }));
 
     /* ---- Motion ---- */
 
@@ -486,10 +683,16 @@ export async function createDevicesView(
     const pitch = follower();
     const turn = follower();
     const lead = follower();
+    /** Speed of the sway, 0 to 1. */
+    const pace = follower();
+    pace.target = 1;
+    const laptopHover = follower();
+    const phoneHover = follower();
     let clock = 0;
     let paused = false;
     let visible = true;
     let disposed = false;
+    let wanted = 0;
     let dragging = false;
     let frame = 0;
     let previous = 0;
@@ -502,16 +705,30 @@ export async function createDevicesView(
       stage.rotation.set(pitch.value + fold * 0.42, heading + fold * 0.22, 0);
       // Tipping forward lowers the front edge; this keeps it on the canvas.
       stage.position.y = fold * 0.55;
-      laptop.position.set(0, Math.sin(clock * 0.8) * 0.035, -0.22 * lead.value);
+      const lift = Math.sin(clock * 0.8) * 0.035 + 0.05 * laptopHover.value;
+      laptop.position.set(0, lift, -0.22 * lead.value);
       lid.rotation.x = LID_OPEN + (LID_SHUT - LID_OPEN) * fold;
+      // Nearer than the laptop, so it answers the pointer a little more.
+      const float = Math.sin(clock * 0.95) * 0.05 + 0.16 * lead.value + 0.06 * phoneHover.value;
       phone.position.set(
-        1.42 - 0.12 * lead.value + 0.3 * fold,
-        0.7 + Math.sin(clock * 0.95) * 0.05 + 0.16 * lead.value + 0.55 * fold,
+        1.42 - 0.12 * lead.value + 0.3 * fold - yaw.value * 0.5,
+        0.7 + float + 0.55 * fold,
         1.32 + 0.4 * lead.value,
       );
-      phone.rotation.set(-0.08, 0.16 + Math.sin(clock * 0.6) * 0.06 + 0.12 * lead.value, -0.07 + 0.03 * lead.value);
+      phone.rotation.set(
+        -0.08,
+        0.16 + Math.sin(clock * 0.6) * 0.06 + 0.12 * lead.value + yaw.value * 0.35 - 0.1 * phoneScreen.swell(),
+        -0.07 + 0.03 * lead.value,
+      );
+      // A shadow spreads as its object rises.
+      laptopShadow.scale.set(5 + lift * 3, 1, 3.6 + lift * 3);
+      phoneShadow.position.x = phone.position.x;
+      phoneShadow.scale.set(1.6 + float, 1, 0.7 + float * 0.6);
+      const look = LOOKS[mode];
+      glowMaterial.uniforms.strength.value = look.glow * (1 - fold);
+      deckShadow.material.opacity = look.shadow * 0.9 * (1 - fold) * (1 - lead.value * 0.6);
       laptopScreen.uniforms.shine.value = 0.25 - (heading - HEADING) * 1.6;
-      phoneScreen.uniforms.shine.value = 0.25 - (heading - HEADING) * 1.6;
+      phoneScreen.uniforms.shine.value = 0.25 - (heading - HEADING + phone.rotation.y - 0.16) * 1.6;
     };
     const draw = () => {
       place();
@@ -524,7 +741,6 @@ export async function createDevicesView(
       const dt = Math.min((now - previous) / 1000, LONGEST_FRAME);
       previous = now;
       let moving = !paused;
-      if (!paused) clock += dt;
       const step = (item: Follower, time: number) => {
         if (item.value === item.target && item.velocity === 0) return;
         item.value = smoothDamp(item.value, item.target, item, time, dt);
@@ -533,6 +749,15 @@ export async function createDevicesView(
           item.velocity = 0;
         } else moving = true;
       };
+      step(pace, PACE_TIME);
+      // The last trace of sway is invisible; do not draw seconds of it.
+      if (paused && pace.value < 0.01) {
+        pace.value = 0;
+        pace.velocity = 0;
+      }
+      clock += dt * pace.value;
+      step(laptopHover, HOVER_TIME);
+      step(phoneHover, HOVER_TIME);
       step(shut, SCROLL_TIME);
       step(yaw, TILT_TIME);
       step(pitch, TILT_TIME);
@@ -596,6 +821,13 @@ export async function createDevicesView(
     };
     let press: { id: number; x: number; y: number; at: number; turn: number } | null = null;
     let hoverFrame = 0;
+    /** The device under the pointer rises a little. */
+    const setHover = (screen: typeof laptopScreen | null) => {
+      canvas.style.cursor = screen ? "pointer" : "grab";
+      laptopHover.target = screen === laptopScreen ? 1 : 0;
+      phoneHover.target = screen === phoneScreen ? 1 : 0;
+      wake();
+    };
 
     window.addEventListener(
       "pointermove",
@@ -646,13 +878,22 @@ export async function createDevicesView(
         hoverFrame = requestAnimationFrame(() => {
           hoverFrame = 0;
           if (!disposed && !dragging) {
-            canvas.style.cursor = hitAt(event.clientX, event.clientY) ? "pointer" : "grab";
+            setHover(hitAt(event.clientX, event.clientY));
           }
         });
       },
       { signal },
     );
-    const lift = (event: PointerEvent) => {
+    canvas.addEventListener(
+      "pointerleave",
+      () => {
+        cancelAnimationFrame(hoverFrame);
+        hoverFrame = 0;
+        if (!dragging) setHover(null);
+      },
+      { signal },
+    );
+    const release = (event: PointerEvent) => {
       if (!press || event.pointerId !== press.id) return;
       if (dragging) {
         if (event.timeStamp - press.at > 80) turn.velocity = 0;
@@ -669,19 +910,20 @@ export async function createDevicesView(
       press = null;
       dragging = false;
     };
-    canvas.addEventListener("pointerup", lift, { signal });
-    canvas.addEventListener("pointercancel", lift, { signal });
+    canvas.addEventListener("pointerup", release, { signal });
+    canvas.addEventListener("pointercancel", release, { signal });
 
     /* ---- Start ---- */
 
     applyMode();
     await breathe();
-    const first = { laptop: items.findIndex((item) => item.device === "laptop"), phone: items.findIndex((item) => item.device === "phone") };
-    const pictures = await Promise.all([load(first.laptop), load(first.phone)]);
-    laptopScreen.show(pictures[0], true);
-    laptopScreen.item = first.laptop;
-    phoneScreen.show(pictures[1], true);
-    phoneScreen.item = first.phone;
+    for (const device of ["laptop", "phone"] as const) {
+      const index = items.findIndex((item) => item.device === device);
+      const screen = device === "phone" ? phoneScreen : laptopScreen;
+      const [part] = picturesOf(items[index]).filter((candidate) => candidate.screen === screen);
+      screen.show(await part.texture, part.icon, true);
+      screen.item = index;
+    }
     await breathe();
     await renderer.compileAsync(scene, camera);
     signal.throwIfAborted();
@@ -707,24 +949,22 @@ export async function createDevicesView(
     resize();
 
     return {
-      show(index) {
-        const screen = items[index].device === "phone" ? phoneScreen : laptopScreen;
-        lead.target = screen === phoneScreen ? 1 : 0;
-        wake();
-        if (screen.item !== index) {
+      async show(index) {
+        const item = items[index];
+        wanted = index;
+        const parts = picturesOf(item).filter(({ screen }) => screen.item !== index);
+        const ready = await Promise.all(parts.map(({ texture }) => texture)).catch(() => []);
+        // A quicker choice may have come in meanwhile.
+        if (disposed || wanted !== index) return;
+        ready.forEach((texture, at) => {
+          const { screen, icon } = parts[at];
           screen.item = index;
-          load(index).then(
-            (texture) => {
-              // A quicker choice may have come in meanwhile.
-              if (disposed || screen.item !== index) return;
-              screen.show(texture, false);
-              wake();
-            },
-            () => {},
-          );
-        }
+          screen.show(texture, icon, false);
+        });
+        lead.target = item.device === "phone" ? 1 : 0;
+        wake();
         // Its turn comes in a few seconds.
-        load((index + 1) % items.length).catch(() => {});
+        for (const { texture } of picturesOf(items[(index + 1) % items.length])) texture.catch(() => {});
       },
       setMode(next) {
         if (next === mode) return;
@@ -734,6 +974,7 @@ export async function createDevicesView(
       },
       setPaused(next) {
         paused = next;
+        pace.target = next ? 0 : 1;
         wake();
       },
       dispose() {

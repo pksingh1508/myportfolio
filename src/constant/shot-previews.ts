@@ -1,4 +1,4 @@
-import { projectImages } from "./data";
+import { dhhImages, projectImages } from "./data";
 
 /**
  * 20px previews of the project screenshots, inlined so a frame is never
@@ -6,6 +6,8 @@ import { projectImages } from "./data";
  * and stay if it fails. Regenerate one when its screenshot changes.
  */
 const previews: Record<string, string> = {
+  [dhhImages.website]:
+    "data:image/webp;base64,UklGRmAAAABXRUJQVlA4IFQAAADwAwCdASoUAAwAPtFUo0uoJKMhsAgBABoJZwDImCHdfmQkr0l2EOAAAP70/hDh8LIwbTXDLW7BIzehRENEojRZHDezVLi+gqM4oPSP3CNObRXaAAA=",
   [projectImages.eucareerserwis]:
     "data:image/webp;base64,UklGRngAAABXRUJQVlA4IGwAAACwAwCdASoUAAwAPrVInkmnJCKhMAgA4BaJYwAAXoOc2BIye+xiAAD+68RD+/2r7Zw+sZ36B9+c6jQC7pPxn5i6/a9EtK374DP+uZzLLeVKN4Rb9p2FjpjgkjVubXfiEjee8h6c+L6H47r0AAA=",
   [projectImages.eucrm]:

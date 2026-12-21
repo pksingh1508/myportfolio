@@ -1,4 +1,5 @@
 import type {
+  HeroProject,
   PortfolioData,
   Project,
   ProjectMedia,
@@ -23,6 +24,12 @@ export const projectImages = {
   hackathonwallah: `${SHOT_BASE}/hackathonwallah.png`,
   invoice: `${SHOT_BASE}/invoice.png`,
   learnifi: `${SHOT_BASE}/learnifi.png`,
+} as const;
+
+/** From the live website and the app's own App Store screenshots (2026-12-21). */
+export const dhhImages = {
+  website: "/images/project/dhh-website.webp",
+  app: "/images/project/dhh-app.webp",
 } as const;
 
 const contactLinks = {
@@ -265,17 +272,17 @@ export const portfolioData = {
   projects: [
     {
       slug: "dhh-health-fitness",
-      title: "DHH Health & Fitness",
+      title: "DHH Fitness",
       category: "Mobile application",
       status: "In development",
       date: "2026-10",
       dateLabel: "2026 · Ongoing",
       role: "Mobile developer · Personal project",
       summary:
-        "A personal health and fitness journal for iOS and Android, bringing food, workouts, water, and weight into one daily view.",
+        "A calorie and workout tracker made for Indian food, bringing meals, workouts, water, and weight into one daily view.",
       techStack: [
         "React Native", "Expo", "TypeScript", "SQLite", "Supabase", "Clerk",
-        "NativeWind", "Reanimated", "Expo Widgets", "OpenRouter",
+        "NativeWind", "Reanimated", "Expo Widgets", "OpenRouter", "Next.js",
       ],
       highlights: [
         "Built an offline journal with local SQLite storage and queued changes that sync to Supabase when connectivity returns.",
@@ -284,17 +291,33 @@ export const portfolioData = {
         "Added water and weight tracking, optional goals, progress charts, configurable reminders, and home-screen widgets.",
         "Implemented CSV export, passphrase-protected backup and restore, and in-app journal and account deletion.",
         "Added a meal-photo flow that produces editable AI estimates for review before any food is added to the journal.",
+        "Launched the app's website at dhhfitness.app, built with Next.js, with an early-access waitlist ahead of the store release.",
       ],
       metrics: [],
-      links: [],
+      links: [
+        {
+          label: "Visit DHH Fitness",
+          href: "https://www.dhhfitness.app/",
+          kind: "live",
+          external: true,
+        },
+      ],
       featured: true,
-      media: [],
+      media: [
+        {
+          type: "image",
+          src: dhhImages.website,
+          width: 1920,
+          height: 1147,
+          alt: "DHH Fitness website homepage introducing the calorie tracker made for Indian food, with an early-access form",
+        },
+      ],
       artwork: {
         icon: {
           src: "/images/project/dhh-icon.png",
           width: 1024,
           height: 1024,
-          alt: "DHH Health & Fitness app icon",
+          alt: "DHH Fitness app icon",
         },
         tagline: "Food, movement, and daily habits.",
       },
@@ -313,7 +336,7 @@ export const portfolioData = {
           "A Supabase Edge Function sends meal photos to OpenRouter and returns a draft of foods, portions, and estimated nutrition. The app lets the person edit, remove, or match each item to a catalog food before saving.",
         ],
         outcome:
-          "The daily journal, workout flows, sync engine, progress views, widgets, and data-management features are implemented, with tests for domain logic and sync scenarios. The app remains in development, with store-release preparation still underway.",
+          "The daily journal, workout flows, sync engine, progress views, widgets, and data-management features are implemented, with tests for domain logic and sync scenarios. The app remains in development, with store-release preparation still underway. Its website is live and takes early-access sign-ups.",
       },
     },
     {
@@ -750,18 +773,27 @@ assertAccessibleProjectMedia(projects);
 
 /**
  * Projects shown on the hero's laptop and phone, in playing order; each links
- * to its case study. The laptop shows a screenshot, the phone an app icon.
+ * to its case study. An app takes the phone, and the laptop too if it has a
+ * `website`. MJ has no screenshots yet, so its `icon` stands in.
  * The first entry of each device is what the still image shows: capture it
  * again after changing either. `hackathonwallah` is left out until it gets a
  * project page.
  */
-export const heroProjects = [
+export const heroProjects: readonly HeroProject[] = [
   { device: "laptop", src: projectImages.eucareerserwis, width: 3208, height: 1912, href: "/work/eu-career-serwis", title: "EU Career Serwis" },
-  { device: "phone", src: "/images/project/dhh-icon.png", width: 1024, height: 1024, href: "/work/dhh-health-fitness", title: "DHH Health & Fitness" },
+  {
+    device: "phone",
+    src: dhhImages.app,
+    width: 720,
+    height: 1564,
+    href: "/work/dhh-health-fitness",
+    title: "DHH Fitness",
+    website: { src: dhhImages.website, width: 1920, height: 1147 },
+  },
   { device: "laptop", src: projectImages.eucrm, width: 3420, height: 1914, href: "/work/crm-lead-management", title: "CRM – Lead Management" },
   { device: "laptop", src: projectImages.euprimeserwis, width: 2972, height: 1920, href: "/work/eu-prime-serwis", title: "EU Prime Serwis" },
   { device: "laptop", src: projectImages.euworksupport, width: 3272, height: 1916, href: "/work/eu-work-support", title: "EU Work Support" },
-  { device: "phone", src: "/images/project/mj-icon.png", width: 1024, height: 1024, href: "/work/mj-movie-journal", title: "MJ — Movie Journal" },
+  { device: "phone", icon: true, src: "/images/project/mj-icon.png", width: 1024, height: 1024, href: "/work/mj-movie-journal", title: "MJ — Movie Journal" },
   { device: "laptop", src: projectImages.invoice, width: 3400, height: 1914, href: "/work/invoice-generator", title: "Invoice Generator" },
   { device: "laptop", src: projectImages.learnifi, width: 3420, height: 1918, href: "/work/learnifi", title: "LearniFi" },
-] as const;
+];
