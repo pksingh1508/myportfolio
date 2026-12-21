@@ -27,7 +27,7 @@ export default function Experience() {
               const current = job.period.end === null;
               return (
                 <li key={job.id} className="timeline-item" data-current={current}>
-                  <span className="timeline-marker" aria-hidden="true" />
+                  <span className="timeline-node" data-role="" aria-hidden="true" />
                   <Reveal stagger>
                     <p className="timeline-period">{job.period.label}</p>
                     <h3>{job.role}</h3>
@@ -35,9 +35,12 @@ export default function Experience() {
                       <span>{job.company}</span> <span>{job.engagementType}</span>{" "}
                       <span>{job.workplace}</span>
                     </p>
-                    <ul className="detail-list">
+                    <ul className="timeline-points">
                       {job.highlights.map((highlight) => (
-                        <li key={highlight}><Figures text={highlight} /></li>
+                        <li key={highlight}>
+                          <span className="timeline-node" aria-hidden="true" />
+                          <Figures text={highlight} />
+                        </li>
                       ))}
                     </ul>
                     <ul className="tag-list" aria-label={`${job.company} stack`}>
