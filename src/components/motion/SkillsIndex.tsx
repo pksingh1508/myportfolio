@@ -58,6 +58,11 @@ function Evidence({ items }: { readonly items: readonly SkillEvidence[] }) {
  * nothing above the tap moves. Every button names its projects, so the answer
  * never depends on seeing the readout or the stack, and without JavaScript
  * the full list still reads.
+ *
+ * Below the list, choosing a project traces it: its blocks slide out of the
+ * stack, its skills are marked in the list, and the text names all of them.
+ * A trace outranks every other state until a skill is picked, Escape or empty
+ * space clears it, or scrolling reaches another group.
  */
 export default function SkillsIndex({ groups, evidence, stack, children }: SkillsIndexProps) {
   const root = useRef<HTMLDivElement>(null);
@@ -80,13 +85,18 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
   const [active, setActive] = useState<number | null>(null);
   const [selected, setSelected] = useState<string | null>(null);
   const [preview, setPreview] = useState<{ item: string; from: "list" | "stack" } | null>(null);
+  const [traced, setTraced] = useState<string | null>(null);
   const [open, setOpen] = useState<Readonly<Record<string, string | null>>>(
     firstGroup ? { [firstGroup.id]: first } : {},
   );
   // No live scene to follow the scroll: the rows return to their own height.
   const [still, setStill] = useState(false);
   const onStill = useCallback(() => setStill(true), []);
-  const shown = preview?.item ?? selected ?? (active === null ? first : best[active]);
+  const project = stack.projects.find((item) => item.slug === traced);
+  const shown = project
+    ? null
+    : (preview?.item ?? selected ?? (active === null ? first : best[active]));
+  const tracedNames = project?.blocks.map((block) => stack.blocks[block].name) ?? [];
   const state = useMemo(() => {
     const indexOf = (item: string) => stack.blocks.findIndex((block) => block.name === item);
     const hovered = preview ? indexOf(preview.item) : null;
@@ -95,9 +105,9 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
     // at the stack only lifts the block: see `hovered` in stack-layout.
     const opener = preview?.from === "list" ? hovered : picked;
     const openGroup = opener === null ? active : stack.blocks[opener].group;
-    if (openGroup === null && hovered === null && picked === null) return CLOSED;
-    return { ...CLOSED, openGroup, hovered, selected: picked };
-  }, [active, preview, selected, stack]);
+    if (openGroup === null && hovered === null && picked === null && !traced) return CLOSED;
+    return { openGroup, hovered, selected: picked, traced };
+  }, [active, preview, selected, stack, traced]);
 
   useGSAP(
     () => {
@@ -147,28 +157,42 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
     const stacked = window.matchMedia(STACKED_QUERY).matches;
     const next = (stacked ? open[group] : selected) === item ? null : item;
     setSelected(next);
+    setTraced(null);
     setOpen((current) => ({ ...current, [group]: next }));
   };
 
+  const clear = () => {
+    setSelected(null);
+    setPreview(null);
+    setTraced(null);
+  };
+
+  /** Trace a project; choosing it again lets go. */
+  const trace = (slug: string) => {
+    clear();
+    setTraced(traced === slug ? null : slug);
+  };
+
+  const held = selected !== null || traced !== null;
   useEffect(() => {
-    if (!selected) return;
+    if (!held) return;
     const onKeyDown = (event: KeyboardEvent) => {
       // Escape belongs to an open project or menu first.
       if (event.key !== "Escape" || event.defaultPrevented) return;
       if (document.querySelector("[aria-modal='true'], dialog[open]")) return;
       setSelected(null);
       setPreview(null);
+      setTraced(null);
     };
     document.addEventListener("keydown", onKeyDown);
     return () => document.removeEventListener("keydown", onKeyDown);
-  }, [selected]);
+  }, [held]);
 
-  // A pick belongs to the group it was made in.
+  // A pick or a trace belongs to the group it was made in.
   const [pickedAt, setPickedAt] = useState(active);
   if (pickedAt !== active) {
     setPickedAt(active);
-    setSelected(null);
-    setPreview(null);
+    clear();
   }
 
   return (
@@ -184,7 +208,7 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
           }
           onPick={(block) => {
             if (block === null) {
-              setSelected(null);
+              clear();
               return;
             }
             const { name, group } = stack.blocks[block];
@@ -229,7 +253,7 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
                             type="button"
                             className="skill-button"
                             aria-label={`${item}, used in ${used.map((entry) => entry.label).join(", ")}`}
-                            data-shown={shown === item || undefined}
+                            data-shown={shown === item || tracedNames.includes(item) || undefined}
                             data-open={inline === item || undefined}
                             aria-pressed={selected === item}
                             onPointerMove={(event) => {
@@ -263,6 +287,50 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
             );
           })}
         </dl>
+        <div className="skill-trace">
+          <h3 id="skill-trace-title">Trace a project</h3>
+          <p className="skill-trace-hint">Choose one to see its skills.</p>
+          <ul className="skill-trace-projects" aria-labelledby="skill-trace-title">
+            {stack.projects.map(({ slug, title }) => (
+              <li key={slug}>
+                <button
+                  type="button"
+                  className="trace-button"
+                  aria-pressed={traced === slug}
+                  onClick={() => trace(slug)}
+                >
+                  {title}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {/* In the page from the start, so the result is announced. */}
+          <div role="status">
+            {project ? (
+              <div key={project.slug} className="skill-trace-result">
+                <p className="skills-readout-label">
+                  {`${project.title}: ${tracedNames.length} of ${tracedNames.length + project.rest.length} technologies shown`}
+                </p>
+                <p className="skill-trace-names">{tracedNames.join(", ")}</p>
+                {project.rest.length > 0 ? (
+                  <p className="skill-trace-rest">{`Also built with ${project.rest.join(", ")}`}</p>
+                ) : null}
+              </div>
+            ) : null}
+          </div>
+          {project ? (
+            <SmartLink
+              key={project.slug}
+              href={`/work/${project.slug}`}
+              className="text-link"
+              ariaLabel={`Open the ${project.title} case study`}
+              arrow
+              scroll={false}
+            >
+              View case study
+            </SmartLink>
+          ) : null}
+        </div>
       </Reveal>
     </div>
   );
