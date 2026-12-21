@@ -1949,17 +1949,23 @@ html.js .project-carousel:not([data-live]) .project-carousel-window {
   }
 }
 
-/* Selected work deck. Each project is one dark card: copy on the left, the
-   product in a browser frame on the right. On tall desktop viewports the
-   cards dock (sticky) a step below each other, so the deck builds up as the
-   page scrolls and earlier projects stay visible as stacked edges. WorkStack
-   scrubs the covered card's settle (scale + shade); without it, or below the
-   deck breakpoint, the cards are a plain list. */
-.work-stack {
-  --dock-step: 0.875rem;
+/* Selected work. Each project is one dark card: copy on the left, the product
+   in a browser frame on the right. This plain list is the fallback; "The
+   reel" below turns the same markup into a film strip. */
+.work-reel {
+  width: var(--shell);
+  margin-inline: auto;
+}
+
+.reel-slots {
   display: grid;
   gap: clamp(1.25rem, 3vw, 2rem);
   margin-block-start: clamp(2.5rem, 5vw, 4rem);
+}
+
+.reel-canvas,
+.reel-nav {
+  display: none;
 }
 
 .stack-slot {
@@ -1979,18 +1985,6 @@ html.js .project-carousel:not([data-live]) .project-carousel-window {
     inset 0 1px 0 rgb(255 255 255 / 0.16),
     0 -30px 60px -30px rgb(0 0 0 / 0.95),
     0 40px 80px -40px rgb(0 0 0 / 0.9);
-  transform-origin: 50% 0;
-}
-
-/* Dims a covered card; WorkStack owns its opacity. */
-.stack-shade {
-  position: absolute;
-  inset: -1px;
-  z-index: 3;
-  border-radius: inherit;
-  background: #000;
-  opacity: 0;
-  pointer-events: none;
 }
 
 .stack-copy {
@@ -2369,79 +2363,307 @@ html.js .project-carousel:not([data-live]) .project-carousel-window {
   height: clamp(17rem, 30vw, 24rem);
 }
 
-/* The deck: one docking line per card, a step apart. The card height is
-   capped so the last card still fits below its docking line. WorkStack's
-   DECK_QUERY lists the same two ranges as these media queries. */
-@media (min-width: 1024px) and (min-height: 760px) and (prefers-reduced-motion: no-preference) {
-  .stack-slot {
-    position: sticky;
-    top: calc(var(--header-height) + 1rem + var(--i, 0) * var(--dock-step));
+/* The reel (WorkReel; same range as its REEL_QUERY). The stage pins while the
+   page scrolls through one step per project. All cards share the stage: the
+   current one shows its copy, and its frame lies over the strip's flat middle
+   panel. `.deck-shot` sets that panel's size and place for the canvas too. */
+@media (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  html.js:not([data-hydrated="fallback"]) {
+    .work-heading-grid {
+      border-bottom: 0;
+      padding-block-end: 0;
+    }
+
+    .work-reel {
+      --panel-w: min(45vw, 68svh, 48rem);
+      --panel-h: calc(var(--panel-w) * 0.6);
+      --panel-top: calc(var(--header-height) + clamp(1.25rem, 28svh - 10rem, 14rem));
+      --copy-w: max(var(--panel-w), 42rem);
+      --reel-gap: 10;
+      --reel-flare: 0.95;
+      width: auto;
+      height: calc(100svh + (var(--count) - 1) * 56svh);
+    }
+
+    .reel-stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      overflow: clip;
+    }
+
+    .reel-canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      cursor: grab;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .reel-canvas[data-dragging] {
+      cursor: grabbing;
+    }
+
+    .reel-canvas canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .reel-slots {
+      position: absolute;
+      inset: 0;
+      display: block;
+      margin: 0;
+      pointer-events: none;
+    }
+
+    .stack-slot,
+    .stack-card {
+      position: absolute;
+      inset: 0;
+    }
+
+    .stack-card {
+      display: block;
+      height: auto;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .stack-card .art-glare,
+    .stack-card .stack-bar,
+    .stack-card .stack-plate-title,
+    .stack-card .stack-plate-tagline,
+    .stack-card .stack-num,
+    .stack-metrics + .stack-tags,
+    .stack-cta::after {
+      display: none;
+    }
+
+    .deck-shot {
+      position: absolute;
+      top: var(--panel-top);
+      left: calc(50% - var(--panel-w) / 2);
+      width: var(--panel-w);
+      height: var(--panel-h);
+      border-radius: 0;
+      opacity: 0;
+    }
+
+    .stack-slot[data-active] .deck-shot {
+      opacity: 1;
+    }
+
+    /* The canvas shows the same picture in the same place meanwhile. */
+    .work-reel[data-moving] .deck-shot {
+      opacity: 0;
+    }
+
+    .work-reel:not([data-strip]) .deck-shot {
+      transition: opacity 320ms var(--ease-out);
+    }
+
+    .deck-shot[data-lifted] {
+      background: none;
+      box-shadow: none;
+    }
+
+    .stack-card .stack-frame {
+      border: 0;
+      border-radius: 0;
+    }
+
+    .stack-card .stack-view {
+      aspect-ratio: auto;
+    }
+
+    .stack-card .stack-shot,
+    .stack-card .stack-plate-icon {
+      transform: none;
+    }
+
+    .stack-card .stack-frame[data-kind="plate"] .stack-view {
+      background: linear-gradient(#222222, #111111);
+    }
+
+    .stack-card .stack-plate {
+      padding: 0;
+    }
+
+    .stack-card .stack-plate-icon {
+      width: calc(var(--panel-h) * 0.42);
+      border: 0;
+      border-radius: calc(var(--panel-h) * 0.095);
+    }
+
+    .stack-copy {
+      position: absolute;
+      top: calc(var(--panel-top) + var(--panel-h) + clamp(1.25rem, 4svh, 2.5rem));
+      left: calc(50% - var(--copy-w) / 2);
+      display: grid;
+      grid-template:
+        "meta meta" 2.75rem
+        "title summary" auto
+        "actions proof" auto / minmax(0, 1.1fr) minmax(0, 1fr);
+      align-items: start;
+      gap: clamp(0.5rem, 1.9svh, 1.375rem) 1.75rem;
+      width: var(--copy-w);
+      padding: 0;
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+      transition:
+        opacity 110ms var(--ease-out),
+        transform 0ms 110ms;
+    }
+
+    .stack-slot[data-active] .stack-copy {
+      opacity: 1;
+      pointer-events: auto;
+      transform: none;
+      transition:
+        opacity 420ms 110ms var(--ease-out),
+        transform 420ms 110ms var(--ease-out);
+    }
+
+    .stack-meta {
+      grid-area: meta;
+      align-self: center;
+      padding-inline-end: 11rem;
+    }
+
+    .stack-copy h3 {
+      grid-area: title;
+    }
+
+    .stack-summary {
+      grid-area: summary;
+    }
+
+    .stack-metrics,
+    .stack-tags {
+      grid-area: proof;
+      align-self: center;
+    }
+
+    .stack-metrics {
+      flex-wrap: nowrap;
+    }
+
+    .stack-actions {
+      grid-area: actions;
+      align-self: center;
+      column-gap: 1rem;
+      margin: 0;
+    }
+
+    /* On the meta line, at the right end of the copy. */
+    .reel-nav {
+      position: absolute;
+      top: calc(var(--panel-top) + var(--panel-h) + clamp(1.25rem, 4svh, 2.5rem));
+      right: calc(50% - var(--copy-w) / 2);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
   }
 
-  .stack-card {
-    height: min(
-      36rem,
-      calc(100svh - var(--header-height) - 2.5rem - (var(--count, 1) - 1) * var(--dock-step))
-    );
-    min-height: 0;
+  @media (max-width: 1023px) {
+    html.js:not([data-hydrated="fallback"]) {
+      .work-reel {
+        --panel-w: min(75vw, 48svh, 34rem);
+        --panel-h: calc(var(--panel-w) * 0.7);
+        --panel-top: calc(var(--header-height) + clamp(1rem, 30svh - 11.5rem, 12rem));
+        --copy-w: min(100vw - 2.5rem, 34rem);
+        --reel-gap: 8;
+        --reel-flare: 0.5;
+      }
+
+      .stack-copy {
+        display: flex;
+        align-items: flex-start;
+        gap: clamp(0.625rem, 1.7svh, 1rem);
+      }
+
+      .stack-meta {
+        align-self: stretch;
+        min-height: 2.75rem;
+        padding-inline-end: 9.5rem;
+      }
+
+      /* The status wraps onto its own line here, so it needs no separator. */
+      .stack-meta .tnum + span::before {
+        display: none;
+      }
+
+      .stack-metrics,
+      .stack-tags,
+      .stack-actions {
+        align-self: auto;
+      }
+
+      .stack-summary {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+      }
+    }
+  }
+
+  @media (max-height: 759px) {
+    html.js:not([data-hydrated="fallback"]) .work-reel :is(.stack-metrics, .stack-tags) {
+      display: none;
+    }
   }
 }
 
-/* Phones and tablets get the same deck with a tighter step. Each card is a
-   column of fixed height: the copy keeps its natural size and the frame
-   takes whatever is left, so the card fits under its docking line on any
-   phone. The tags give way (the modal lists the full stack), the summary
-   stops at three lines, and on shorter phones the metrics give way too. */
-@media (max-width: 1023px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
-  .work-stack {
-    --dock-step: 0.5rem;
-  }
-
-  .stack-slot {
-    position: sticky;
-    top: calc(var(--header-height) + 0.75rem + var(--i, 0) * var(--dock-step));
-  }
-
-  .stack-card {
-    display: flex;
-    flex-direction: column;
-    gap: 1rem;
-    height: min(
-      46rem,
-      calc(100svh - var(--header-height) - 1.5rem - (var(--count, 1) - 1) * var(--dock-step))
-    );
-  }
-
-  .deck-shot {
-    flex: 1 1 0;
-    min-height: 8rem;
-  }
-
-  .stack-card .stack-view {
-    aspect-ratio: auto;
-  }
-
-  .stack-copy {
-    flex: 0 0 auto;
-    gap: 0.875rem;
-  }
-
-  .stack-summary {
-    display: -webkit-box;
-    overflow: hidden;
-    -webkit-box-orient: vertical;
-    -webkit-line-clamp: 3;
-    line-clamp: 3;
-  }
-
-  .stack-tags {
-    display: none;
-  }
+.reel-step {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.04);
+  color: var(--color-white);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
 }
 
-@media (max-width: 1023px) and (min-height: 640px) and (max-height: 759px) and (prefers-reduced-motion: no-preference) {
-  .stack-metrics {
-    display: none;
+.reel-step:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.reel-step:disabled {
+  color: var(--color-graphite);
+  cursor: default;
+}
+
+.reel-count {
+  min-width: 3rem;
+  color: var(--color-fog);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .reel-step:hover:not(:disabled) {
+    border-color: rgb(255 255 255 / 0.4);
+    background: rgb(255 255 255 / 0.1);
   }
 }
 

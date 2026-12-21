@@ -12,6 +12,6 @@ export const projectShotName = (slug: string) => `project-shot-${slug}`;
 
 /**
  * Tags the modal's "Next project" step: the panel stays put and its content
- * cross-fades, instead of two frames flying to and from the deck.
+ * cross-fades, instead of two frames flying to and from the card.
  */
 export const PROJECT_SWAP = "project-swap";

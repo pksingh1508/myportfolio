@@ -1,4 +1,3 @@
-import type { CSSProperties } from "react";
 import { projects } from "../../constant/data";
 import { PROJECT_OPEN } from "../../lib/view-transitions";
 import Container from "../layout/Container";
@@ -7,17 +6,15 @@ import DeckShot from "../motion/DeckShot";
 import PointerSpot from "../motion/PointerSpot";
 import Reveal from "../motion/Reveal";
 import WorkExpand from "../motion/WorkExpand";
-import WorkStack from "../motion/WorkStack";
+import WorkReel from "../motion/WorkReel";
 import ProjectFrame from "../ui/ProjectFrame";
 import SmartLink from "../ui/SmartLink";
 
 /**
- * Selected work as a deck of sticky project cards: each card docks a little
- * below the one before it, so scrolling lays the projects on top of each
- * other and the earlier ones stay visible as stacked edges. CSS owns the
- * sticky layout on phones, tablets, and desktops; WorkStack only lets
- * covered cards settle back into the deck. On short viewports or with
- * reduced motion the cards are a plain list.
+ * Selected work as a film strip (WorkReel): the project shots run edge to
+ * edge through a pinned stage and the details of the current one sit below.
+ * Every project is server-rendered here as a card. Without JavaScript, with
+ * reduced motion, or on very short screens the cards are a plain list.
  *
  * Each card opens its case study in the project modal (an intercepted
  * `/work/[slug]` route) and its browser frame flies into the modal. Without
@@ -37,14 +34,15 @@ export default function SelectedWork() {
             Web platforms, mobile experiences, and the engineering behind them.
           </p>
         </Reveal>
-        <WorkStack count={featured.length}>
+      </Container>
+      <WorkReel slugs={featured.map((project) => project.slug)}>
           {featured.map((project, index) => {
             const live = project.links.find((link) => link.kind === "live");
             return (
               <article
                 key={project.slug}
                 className="stack-slot"
-                style={{ "--i": index } as CSSProperties}
+                data-active={index === 0 ? "" : undefined}
                 aria-labelledby={`${project.slug}-title`}
               >
                 <div className="stack-card">
@@ -104,12 +102,12 @@ export default function SelectedWork() {
                   <DeckShot slug={project.slug}>
                     <ProjectFrame project={project} />
                   </DeckShot>
-                  <span className="stack-shade" aria-hidden="true" />
                 </div>
               </article>
             );
           })}
-        </WorkStack>
+      </WorkReel>
+      <Container className="work-shell">
         <div className="work-stage-footer">
           <p className="tnum">Selected work / {featured.length} projects</p>
           <SmartLink href="/#skills" className="text-link" arrow="down">
