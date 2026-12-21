@@ -55,8 +55,8 @@ function waitForRemoval(element: Element, timeout: number) {
 }
 
 /**
- * The deck frame a closing shot can fly back to: on screen and not buried
- * under the next card. Otherwise the shot leaves with the panel, so it never
+ * The card frame a closing shot can fly back to: on screen and, in the reel,
+ * the current project. Otherwise the shot leaves with the panel, so it never
  * flies off-screen (opened from the hero, or after stepping to another project).
  */
 function landingFrame(slug: string) {
@@ -64,8 +64,10 @@ function landingFrame(slug: string) {
   if (!frame) return null;
   const box = frame.getBoundingClientRect();
   if (box.bottom < box.height * 0.5 || box.top > window.innerHeight - box.height * 0.5) return null;
-  const cover = frame.closest(".stack-slot")?.nextElementSibling?.getBoundingClientRect();
-  return cover && cover.top < box.top + box.height / 2 ? null : frame;
+  // In the reel every frame has the same place; only the current one shows.
+  const slot = frame.closest(".stack-slot");
+  const reel = slot && getComputedStyle(slot).position === "absolute";
+  return reel && !slot.hasAttribute("data-active") ? null : frame;
 }
 
 /**
