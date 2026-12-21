@@ -85,6 +85,15 @@ const CLICK_SLOP = 6;
 const HOVER_GRACE_MS = 110;
 const STAGGER = 0.02;
 const LONGEST_FRAME = 1 / 30;
+const PIXEL_RATIO = 2;
+/** Slow frames lower the pixel ratio one step at a time. */
+const RATIO_STEP = 0.75;
+const SLOW_FRAME_MS = 22;
+const SAMPLE_FRAMES = 40;
+/** A step has to win at least this much, or the drawing was not the cause. */
+const WORTHWHILE = 0.9;
+/** On compact stages a trace crops the empty margin above and below. */
+const COMPACT_TRACE = 0.86;
 /** Where a block sliding forward starts to leave its plate. */
 const EDGE = PLATE.depth / 2 - BLOCK.depth / 2;
 
@@ -128,9 +137,12 @@ function createShadowTexture() {
   if (context) {
     // alphaMap reads brightness, so the empty area has to be black.
     context.fillRect(0, 0, 256, 256);
-    context.filter = "blur(22px)";
-    context.fillStyle = "#fff";
-    context.fillRect(64, 64, 128, 128);
+    // Only the shadow of a square drawn off the canvas: Safari has no
+    // canvas `filter`, and a shadow blurs the same everywhere.
+    context.shadowColor = "#fff";
+    context.shadowBlur = 44;
+    context.shadowOffsetX = 512;
+    context.fillRect(64 - 512, 64, 128, 128);
   }
   return new CanvasTexture(canvas);
 }
@@ -282,6 +294,7 @@ export async function createStackView(
     const up = new Vector3();
     let frame = 0;
     let previous = 0;
+    let fresh = true;
     let frames = 0;
     let setupMs = 0;
     let frameMs = 0;
@@ -292,8 +305,10 @@ export async function createStackView(
     const fitCamera = () => {
       const { x, z } = layout.bounds;
       const open = layout.plates.find((pose) => pose.tone === "active");
-      const close = open !== undefined && host.clientWidth < COMPACT_WIDTH;
-      const y = layout.bounds.y * (close ? COMPACT_HEIGHT : 1);
+      const compact = host.clientWidth < COMPACT_WIDTH;
+      const close = open !== undefined && compact;
+      const crop = !compact ? 1 : close ? COMPACT_HEIGHT : state.traced !== null ? COMPACT_TRACE : 1;
+      const y = layout.bounds.y * crop;
       focusY.target = close ? open.y * COMPACT_FOLLOW : layout.center;
       right.set(0, 1, 0).cross(VIEW_DIRECTION).normalize();
       up.copy(VIEW_DIRECTION).cross(right);
@@ -370,7 +385,43 @@ export async function createStackView(
       }
     };
 
+    let ratioLimit = PIXEL_RATIO;
+    /** What the last step down has to beat, while it is on trial. */
+    let trial: { ms: number; ratio: number } | null = null;
+    let settled = false;
+    let samples: number[] = [];
+
+    const applyRatio = () => renderer.setPixelRatio(Math.min(window.devicePixelRatio, ratioLimit));
+
+    /**
+     * Fewer pixels when frames are slow. A step that does not help is undone
+     * for good: a phone in low-power mode runs at 30 frames a second whatever
+     * is drawn, and would only get blurry labels.
+     */
+    const watchSpeed = (elapsed: number) => {
+      if (settled) return;
+      samples.push(elapsed);
+      if (samples.length < SAMPLE_FRAMES) return;
+      const median = samples.sort((a, b) => a - b)[SAMPLE_FRAMES / 2];
+      samples = [];
+      const current = Math.min(window.devicePixelRatio, ratioLimit);
+      if (trial && median > trial.ms * WORTHWHILE) {
+        ratioLimit = trial.ratio;
+        settled = true;
+      } else if (median > SLOW_FRAME_MS && current > 1) {
+        trial = { ms: median, ratio: current };
+        ratioLimit = Math.max(1, current * RATIO_STEP);
+      } else {
+        trial = null;
+        return;
+      }
+      applyRatio();
+    };
+
     const tick = (now: number) => {
+      // The first frame after a rest has no real interval behind it.
+      if (!fresh) watchSpeed(now - previous);
+      fresh = false;
       const dt = Math.min((now - previous) / 1000, LONGEST_FRAME);
       previous = now;
       let moving = false;
@@ -422,6 +473,7 @@ export async function createStackView(
     const wake = () => {
       if (frame || disposed || !visible || document.hidden) return;
       previous = performance.now();
+      fresh = true;
       frame = requestAnimationFrame(tick);
     };
 
@@ -487,7 +539,7 @@ export async function createStackView(
       const width = host.clientWidth;
       const height = host.clientHeight;
       if (!width || !height) return;
-      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      applyRatio();
       renderer.setSize(width, height, false);
       camera.aspect = width / height;
       camera.updateProjectionMatrix();

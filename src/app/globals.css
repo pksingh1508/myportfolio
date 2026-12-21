@@ -2746,7 +2746,8 @@ html.js .project-carousel:not([data-live]) .project-carousel-window {
   padding-block: 1.75rem;
 }
 
-html:not(.js) .skill-trace {
+html:not(.js) .skill-trace,
+html:not(.js) .stack-trace-link {
   display: none;
 }
 
@@ -2830,8 +2831,13 @@ html:not(.js) .skill-trace {
   line-height: 1.5;
 }
 
-.skill-trace > .text-link {
+.skill-trace > .text-link,
+.stack-trace-link .text-link {
   min-height: 2.75rem;
+}
+
+.stack-trace-link {
+  margin-block-start: 1rem;
 }
 
 /* Layout: the stage docks and the list scrolls past, beside it on wide

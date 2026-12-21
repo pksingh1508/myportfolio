@@ -1,6 +1,8 @@
+import { traceHref } from "../../lib/trace-link";
 import type { Project } from "../../types/portfolio";
 import ProjectSectionReveal from "../motion/ProjectSectionReveal";
 import Odometer from "../ui/Odometer";
+import SmartLink from "../ui/SmartLink";
 
 type HeadingLevel = 2 | 3;
 
@@ -135,16 +137,23 @@ export default function ProjectStory({
           meta={countLabel(project.techStack.length, "technology", "technologies")}
           level={level}
         />
-        <ul className="stack-grid" role="list">
-          {project.techStack.map((technology, itemIndex) => (
-            <li key={technology}>
-              <span className="case-index" aria-hidden="true">
-                {pad(itemIndex + 1)}
-              </span>
-              {technology}
-            </li>
-          ))}
-        </ul>
+        <div>
+          <ul className="stack-grid" role="list">
+            {project.techStack.map((technology, itemIndex) => (
+              <li key={technology}>
+                <span className="case-index" aria-hidden="true">
+                  {pad(itemIndex + 1)}
+                </span>
+                {technology}
+              </li>
+            ))}
+          </ul>
+          <p className="stack-trace-link">
+            <SmartLink href={traceHref(project.slug)} className="text-link" arrow scroll={false}>
+              See it in the 3D stack
+            </SmartLink>
+          </p>
+        </div>
       </ProjectSectionReveal>
     </>
   );
