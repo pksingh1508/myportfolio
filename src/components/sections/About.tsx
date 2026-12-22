@@ -21,6 +21,7 @@ export default function About() {
             <DecodeText text="About" />
           </h2>
         </Reveal>
+        <span className="companion-slot" data-companion-slot="about" aria-hidden="true" />
         <ScrollInk className="about-statement" text={profile.shortBio} />
         {current ? (
           <Reveal className="about-now" delay={120}>

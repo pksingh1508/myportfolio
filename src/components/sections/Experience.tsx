@@ -16,6 +16,7 @@ export default function Experience() {
             <DecodeText text="In production" />
           </p>
           <h2 id="experience-heading">Experience</h2>
+          <span className="companion-slot" data-companion-slot="experience" aria-hidden="true" />
         </Reveal>
         <div className="timeline-track">
           <TimelineProgress />

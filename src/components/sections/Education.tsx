@@ -13,17 +13,16 @@ export default function Education() {
             <DecodeText text="Learning path" />
           </p>
           <h2 id="education-heading">Education</h2>
+          <span className="companion-slot" data-companion-slot="education" aria-hidden="true" />
         </Reveal>
-        <Reveal delay={120}>
-          <ol className="edu-list">
-            {education.map((item) => (
-              <li key={item.id} className="edu-row row-fill">
-                <span className="edu-badge">{item.shortName}</span>
-                <p className="edu-title">{item.qualification}</p>
-                <p className="edu-period">{item.period.label}</p>
-              </li>
-            ))}
-          </ol>
+        <Reveal as="ol" className="edu-list" delay={120} stagger>
+          {education.map((item) => (
+            <li key={item.id} className="edu-row row-fill">
+              <span className="edu-badge">{item.shortName}</span>
+              <p className="edu-title">{item.qualification}</p>
+              <p className="edu-period">{item.period.label}</p>
+            </li>
+          ))}
         </Reveal>
       </Container>
     </section>

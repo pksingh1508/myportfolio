@@ -20,6 +20,8 @@ export default function ContactFinale() {
     <section id="contact" aria-labelledby="contact-heading">
       <Container>
         <div className="finale-panel" data-header-theme="dark">
+          <span className="finale-bg" aria-hidden="true" />
+          <span className="finale-bubble" aria-hidden="true" />
           <PointerSpot className="panel-spot" />
           <Reveal className="finale-copy" stagger>
             <p className="eyebrow">

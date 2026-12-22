@@ -25,6 +25,7 @@ export default function SelectedWork() {
   return (
     <WorkExpand>
       <Container className="work-shell">
+        <span className="companion-slot" data-companion-slot="work" aria-hidden="true" />
         <Reveal className="work-heading-grid" stagger>
           <p className="eyebrow">
             <DecodeText text="A few things I’ve built" />

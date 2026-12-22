@@ -20,6 +20,8 @@ type WorkExpandProps = {
  *
  * Implemented as a scrubbed clip-path (never width/height), so inner content
  * keeps its full-bleed layout the whole time: no reflow, no distortion.
+ * The background and the reel are clipped one by one: a clip on the section
+ * itself would shut the companion object (three/Companion) out of it.
  * Entry and exit blend through one openness value, so they stay smooth even
  * when their ranges overlap on short viewports. Below tablet widths,
  * reduced motion, or without JavaScript the section stays full bleed — the
@@ -32,6 +34,9 @@ export default function WorkExpand({ children }: WorkExpandProps) {
     () => {
       const section = scope.current;
       if (!section) return;
+      const background = section.querySelector<HTMLElement>(".night-bg");
+      const reel = section.querySelector<HTMLElement>(".work-reel");
+      if (!background || !reel) return;
       const media = gsap.matchMedia();
       media.add(
         "(min-width: 768px) and (prefers-reduced-motion: no-preference)",
@@ -50,7 +55,9 @@ export default function WorkExpand({ children }: WorkExpandProps) {
               Math.max(0, Math.min(1, enterProgress)) *
               (1 - Math.max(0, Math.min(1, exitProgress)));
             const amount = 1 - open;
-            section.style.clipPath = `inset(0px ${inset * amount}px 0px ${inset * amount}px round ${MAX_RADIUS * amount}px)`;
+            const side = `${inset * amount}px`;
+            background.style.clipPath = `inset(0px ${side} 0px ${side} round ${MAX_RADIUS * amount}px)`;
+            reel.style.clipPath = `inset(0px ${side})`;
           };
           render();
           const enterTrigger = ScrollTrigger.create({
@@ -91,7 +98,8 @@ export default function WorkExpand({ children }: WorkExpandProps) {
           return () => {
             enterTrigger.kill();
             exitTrigger.kill();
-            section.style.removeProperty("clip-path");
+            background.style.removeProperty("clip-path");
+            reel.style.removeProperty("clip-path");
           };
         },
       );
@@ -108,6 +116,7 @@ export default function WorkExpand({ children }: WorkExpandProps) {
       className="night"
       data-header-theme="dark"
     >
+      <span className="night-bg" aria-hidden="true" />
       {children}
     </section>
   );

@@ -151,6 +151,7 @@ export default function DevicesStage({ items }: DevicesStageProps) {
   return (
     <div ref={root} className="devices-stage" data-live={live || undefined}>
       <div className="devices-view" aria-hidden="true">
+        <span className="companion-slot" data-companion-slot="hero" />
         {(["light", "dark"] as const).map((name) => (
           <Image
             key={name}

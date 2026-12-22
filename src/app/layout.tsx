@@ -3,6 +3,7 @@ import { Geist, Geist_Mono } from "next/font/google";
 import { site } from "../constant/data";
 import { THEME_COLORS, themeScript } from "../lib/theme";
 import SiteFooter from "../components/layout/SiteFooter";
+import MagneticButtons from "../components/motion/MagneticButtons";
 import SiteHeader from "../components/layout/SiteHeader";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
@@ -82,6 +83,7 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
         {children}
         <SiteFooter />
         {modal}
+        <MagneticButtons />
         <Analytics />
       </body>
     </html>
