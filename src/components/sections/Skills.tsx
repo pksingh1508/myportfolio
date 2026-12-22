@@ -37,7 +37,8 @@ function collectEvidence(): Record<string, SkillEvidence[]> {
 export default function Skills() {
   return (
     <section id="skills" aria-labelledby="skills-heading">
-      <Container>
+      <Container className="skills-shell">
+        <span className="companion-slot" data-companion-slot="skills" aria-hidden="true" />
         <SkillsIndex groups={skillGroups} evidence={collectEvidence()} stack={buildStackData()}>
           <Reveal className="section-heading" stagger>
             <p className="eyebrow">

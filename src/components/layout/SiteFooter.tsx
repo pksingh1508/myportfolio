@@ -26,7 +26,8 @@ export default function SiteFooter() {
 
   return (
     <footer className="site-footer">
-      <Container>
+      <Container className="footer-shell">
+        <span className="companion-slot" data-companion-slot="footer" aria-hidden="true" />
         <Reveal className="footer-top" stagger>
           <div className="footer-brand">
             <SmartLink href="/" className="brand" ariaLabel={profile.fullName}>

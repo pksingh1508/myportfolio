@@ -4,6 +4,7 @@ import Education from "../components/sections/Education";
 import Experience from "../components/sections/Experience";
 import Hero from "../components/sections/Hero";
 import PageTransition from "../components/motion/PageTransition";
+import Companion from "../components/three/Companion";
 import SelectedWork from "../components/sections/SelectedWork";
 import Skills from "../components/sections/Skills";
 import { profile, site } from "../constant/data";
@@ -33,6 +34,7 @@ export default function Home() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
       />
+      <Companion />
       <PageTransition>
         <main id="main-content">
           <Hero />

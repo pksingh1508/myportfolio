@@ -377,7 +377,8 @@ video {
     border-color var(--dur-fast) var(--ease-out),
     color var(--dur-fast) var(--ease-out),
     box-shadow var(--dur-base) var(--ease-out),
-    transform var(--dur-base) var(--ease-out);
+    transform var(--dur-base) var(--ease-out),
+    translate var(--dur-slow) var(--ease-out);
 }
 
 .btn:has(.link-arrow) {
@@ -1368,7 +1369,6 @@ html:not(.js) .site-header .brand {
 
 .hero-section {
   position: relative;
-  isolation: isolate;
   margin-block-start: calc(-1 * (var(--header-height) + 2rem));
   overflow: clip;
 }
@@ -1378,7 +1378,7 @@ html:not(.js) .site-header .brand {
 .hero-section::after {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
   content: "";
   pointer-events: none;
 }
@@ -1831,28 +1831,35 @@ html:not(.js) .site-header .brand {
 
 .night {
   position: relative;
-  isolation: isolate;
   overflow: clip;
   padding-block: clamp(5rem, 9vw, 8rem) clamp(3rem, 5vw, 4rem);
-  background: var(--color-night);
   color: var(--color-white);
 }
 
-.night::before,
-.night::after {
+/* The background is its own layer, so the companion fits between it and the
+   text (see "Companion"). */
+.night-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--color-night);
+  pointer-events: none;
+}
+
+.night-bg::before,
+.night-bg::after {
   position: absolute;
   inset: 0 0 auto;
-  z-index: -1;
   content: "";
   pointer-events: none;
 }
 
-.night::before {
+.night-bg::before {
   height: min(60rem, 120vh);
   background: radial-gradient(60% 55% at 50% 0%, rgb(255 255 255 / 0.075), transparent 70%);
 }
 
-.night::after {
+.night-bg::after {
   height: min(44rem, 90vh);
   background-image:
     linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
@@ -3583,33 +3590,42 @@ html:not(.js) .stack-trace-link {
 
 .finale-panel {
   position: relative;
-  isolation: isolate;
-  overflow: hidden;
+  overflow: clip;
   padding: clamp(4rem, 10vw, 8.5rem) clamp(1.25rem, 5vw, 5rem);
   border-radius: var(--radius-xl);
-  background: var(--color-night);
-  box-shadow: var(--shadow-lg);
   color: var(--color-white);
   text-align: center;
+  /* The panel's shadow falls outside it. */
+  overflow-clip-margin: 8rem;
 }
 
-.finale-panel::before,
-.finale-panel::after {
+.finale-bg {
   position: absolute;
   inset: 0;
-  z-index: -1;
+  z-index: -2;
+  border-radius: inherit;
+  background: var(--color-night);
+  box-shadow: var(--shadow-lg);
+  pointer-events: none;
+}
+
+.finale-bg::before,
+.finale-bg::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
   content: "";
   pointer-events: none;
 }
 
-.finale-panel::before {
+.finale-bg::before {
   background:
     radial-gradient(60% 70% at 50% 0%, rgb(255 255 255 / 0.12), transparent 70%),
     radial-gradient(40% 50% at 50% 110%, rgb(255 255 255 / 0.06), transparent 70%);
 }
 
 /* A quiet dot grid; PointerSpot lights the dots nearest the pointer. */
-.finale-panel::after {
+.finale-bg::after {
   background-image: radial-gradient(circle, rgb(255 255 255 / 0.1) 1px, transparent 1.6px);
   background-position: center;
   background-size: 22px 22px;
@@ -3778,10 +3794,8 @@ html:not(.js) .stack-trace-link {
 
 .site-footer {
   position: relative;
-  isolation: isolate;
   overflow: clip;
   border-top: 1px solid var(--color-line);
-  background: var(--color-paper);
 }
 
 .footer-top {
@@ -4624,6 +4638,183 @@ html:not(.js) .stack-trace-link {
   height: 20rem;
 }
 
+/* ---- Companion --------------------------------------------------------------- */
+
+/* One 3D object from the hero to the footer (three/Companion). Its canvas is
+   fixed between the section backgrounds (z-index -2) and everything else, so
+   text always reads on top of it. That only works while no section makes its
+   own stacking context: no isolation, transform, filter, opacity, or
+   clip-path on a section or its background's parents. */
+.companion {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  height: 100lvh;
+  pointer-events: none;
+}
+
+.companion-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Empty places the object fills. companion-view.ts measures them, so their
+   size and position here are the only place either is set. */
+.companion-slot {
+  display: none;
+  pointer-events: none;
+}
+
+.finale-bubble {
+  position: absolute;
+  inset: 0.875rem 0.625rem 0.625rem;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .finale-bubble {
+    inset: clamp(1.75rem, 4.5vw, 4rem) clamp(1.5rem, 5vw, 5.5rem) clamp(1.5rem, 3vw, 2.75rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.js .companion-slot {
+    display: block;
+  }
+
+  /* Off center, clear of the title at every width. */
+  .companion-slot[data-companion-slot="hero"] {
+    position: absolute;
+    inset: 2% 1% 2% 13%;
+  }
+
+  .companion-slot[data-companion-slot="work"] {
+    position: absolute;
+    top: -4rem;
+    right: 0;
+    width: 6.5rem;
+    height: 6.5rem;
+  }
+
+  .companion-slot[data-companion-slot="reel"] {
+    position: absolute;
+    top: calc(var(--header-height) - 1rem);
+    right: 0.75rem;
+    width: 5.5rem;
+    height: 5.5rem;
+  }
+
+  .skills-shell,
+  .footer-shell,
+  .section-heading {
+    position: relative;
+  }
+
+  .companion-slot:is([data-companion-slot="skills"], [data-companion-slot="experience"], [data-companion-slot="education"]) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: clamp(5.25rem, 26vw, 7rem);
+    height: 7rem;
+  }
+
+  .companion-slot[data-companion-slot="about"] {
+    order: 3;
+    width: 100%;
+    height: 15rem;
+  }
+
+  .companion-slot[data-companion-slot="footer"] {
+    position: absolute;
+    top: 1.75rem;
+    right: 0;
+    width: 9rem;
+    height: 6rem;
+  }
+
+  .section-heading {
+    max-width: none;
+  }
+
+  @media (min-width: 768px) {
+    .companion-slot[data-companion-slot="work"] {
+      top: auto;
+      right: 24%;
+      bottom: 1rem;
+      width: 10rem;
+      height: 10rem;
+    }
+
+    /* Beside the brand, clear of the link columns. */
+    .companion-slot[data-companion-slot="footer"] {
+      right: calc(50% + 1.5rem);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .companion-slot[data-companion-slot="work"] {
+      right: 27%;
+      width: 13rem;
+      height: 13rem;
+    }
+
+    .companion-slot[data-companion-slot="reel"] {
+      top: auto;
+      right: clamp(1.5rem, 5vw, 9rem);
+      bottom: clamp(1.25rem, 4svh, 3rem);
+      width: clamp(8rem, 26svh, 17rem);
+      height: clamp(8rem, 26svh, 17rem);
+    }
+
+    /* The braces go around The Stack instead. */
+    html.js .companion-slot[data-companion-slot="skills"] {
+      display: none;
+    }
+
+    html.js .about-shell {
+      grid-template-columns: minmax(0, 1fr) clamp(18rem, 29vw, 26rem);
+      column-gap: clamp(2rem, 4vw, 4rem);
+    }
+
+    html.js .about-shell > * {
+      grid-column: 1;
+    }
+
+    html.js .about-shell > .companion-slot {
+      grid-area: 1 / 2 / 4 / 3;
+      height: 100%;
+    }
+
+    .section-heading {
+      position: sticky;
+      max-width: 30rem;
+    }
+
+    .companion-slot:is([data-companion-slot="experience"], [data-companion-slot="education"]) {
+      position: static;
+      width: 100%;
+      margin-block-start: 1rem;
+    }
+
+    .companion-slot[data-companion-slot="experience"] {
+      height: clamp(10rem, 42svh, 24rem);
+    }
+
+    .companion-slot[data-companion-slot="education"] {
+      height: 14rem;
+    }
+
+    .companion-slot[data-companion-slot="footer"] {
+      top: clamp(3.5rem, 7vw, 5.5rem);
+      right: auto;
+      left: 31%;
+      width: 23%;
+      height: 14rem;
+    }
+  }
+}
+
 /* ---- One-shot scroll reveals ---------------------------------------------------- */
 
 /* Server HTML stays readable. The pre-reveal pose applies only while the
@@ -4640,6 +4831,99 @@ html:not(.js) .stack-trace-link {
   [data-reveal="stagger"][data-revealed] > * {
     animation: reveal-rise 1000ms var(--ease-out-expo) backwards;
     animation-delay: calc(var(--reveal-delay, 0ms) + var(--i, 0) * 90ms);
+  }
+}
+
+/* Details on top of the block reveals: section titles rise out of a mask,
+   lists fill in one item after another. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal="stagger"][data-revealed] > h2:not(.eyebrow) {
+    animation-name: title-rise;
+    animation-duration: 1200ms;
+  }
+
+  [data-reveal][data-revealed] .timeline-points li {
+    animation: item-ink 700ms var(--ease-out) backwards;
+  }
+
+  [data-reveal][data-revealed] .tag-list li {
+    animation: item-pop 700ms var(--ease-out-expo) backwards;
+  }
+
+  [data-reveal][data-revealed] :is(.timeline-points, .tag-list) li {
+    animation-delay: calc(320ms + var(--n, 0) * 60ms);
+  }
+
+  :is(.timeline-points, .tag-list) li:nth-child(2) { --n: 1; }
+  :is(.timeline-points, .tag-list) li:nth-child(3) { --n: 2; }
+  :is(.timeline-points, .tag-list) li:nth-child(4) { --n: 3; }
+  :is(.timeline-points, .tag-list) li:nth-child(5) { --n: 4; }
+  :is(.timeline-points, .tag-list) li:nth-child(6) { --n: 5; }
+  :is(.timeline-points, .tag-list) li:nth-child(n + 7) { --n: 6; }
+
+  /* Scroll-linked, on the compositor. Browsers without scroll timelines show
+     the resting state. */
+  @supports (animation-timeline: view()) {
+    .hero-copy {
+      animation: hero-leave linear both;
+      animation-timeline: scroll(root);
+      animation-range: 12svh 88svh;
+    }
+
+    .finale-bg {
+      animation: panel-arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 75%;
+    }
+
+    .footer-wordmark {
+      animation: wordmark-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
+@keyframes title-rise {
+  from {
+    clip-path: inset(0 0 100% 0);
+    transform: translate3d(0, 70%, 0);
+  }
+  to {
+    /* Wider than the box, so descenders and overhangs are never cut. */
+    clip-path: inset(-0.2em -0.2em -0.3em);
+  }
+}
+
+@keyframes item-ink {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes item-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.94);
+  }
+}
+
+@keyframes hero-leave {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -4rem, 0) scale(0.97);
+  }
+}
+
+@keyframes panel-arrive {
+  from {
+    transform: scale(0.9);
+  }
+}
+
+@keyframes wordmark-settle {
+  from {
+    transform: translate3d(0, 18%, 0);
   }
 }
 
@@ -5129,11 +5413,11 @@ html[data-modal-open] {
 }
 
 /* Dark panels on a dark page: a hairline edge keeps their outline. */
-[data-mode="dark"] :is(.finale-panel, .project-cta) {
+[data-mode="dark"] :is(.finale-bg, .project-cta) {
   box-shadow: inset 0 0 0 1px var(--color-night-line), var(--shadow-lg);
 }
 
-[data-mode="dark"] .night {
+[data-mode="dark"] .night-bg {
   box-shadow:
     inset 0 1px 0 var(--color-night-line),
     inset 0 -1px 0 var(--color-night-line);
@@ -5223,8 +5507,9 @@ html[data-modal-open] {
 
   .footer-giant,
   .hero-section::after,
-  .night::after,
-  .finale-panel::after,
+  .companion,
+  .night-bg::after,
+  .finale-bg::after,
   .project-cta::after,
   .panel-spot,
   .art-glare {

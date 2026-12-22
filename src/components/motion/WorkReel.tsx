@@ -505,6 +505,7 @@ export default function WorkReel({ slugs, children }: WorkReelProps) {
   return (
     <div ref={root} className="work-reel" style={{ "--count": slugs.length } as CSSProperties}>
       <div className="reel-stage">
+        <span className="companion-slot" data-companion-slot="reel" aria-hidden="true" />
         <div ref={canvasHost} className="reel-canvas" aria-hidden="true" />
         <div className="reel-slots">{children}</div>
         <div className="reel-nav" role="group" aria-label="Browse projects">
