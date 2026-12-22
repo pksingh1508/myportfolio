@@ -1,43 +1,32 @@
 import type { CSSProperties } from "react";
 import { getImageProps } from "next/image";
-import { heroProjects, profile } from "../../constant/data";
+import { heroProjects, profile, projects } from "../../constant/data";
 import Container from "../layout/Container";
 import SmartLink from "../ui/SmartLink";
 import NoBreak from "../ui/NoBreak";
-import DevicesStage from "../three/DevicesStage";
+import MosaicStage from "../three/MosaicStage";
 
 /** Stagger slot for the CSS page-load entrance (see `.intro` in globals.css). */
 const step = (index: number) => ({ "--i": index }) as CSSProperties;
 
-/** Longest side a device screen needs, in pixels at double density. */
-const SCREEN_WIDTH = { laptop: 600, phone: 192 };
+/** Width of the picture in each form of the display, in CSS pixels. */
+const PICTURE_WIDTH = { wide: 640, tall: 256, icon: 384 };
 
-const pictureFor = (
-  device: keyof typeof SCREEN_WIDTH,
-  { src, width, height }: { readonly src: string; readonly width: number; readonly height: number },
-) => {
-  const shown = SCREEN_WIDTH[device];
+// Built here so the image loader and the data model stay out of the client bundle.
+const showcase = heroProjects.map(({ form, title, href, src, width, height }) => {
+  const shown = PICTURE_WIDTH[form];
   const { props } = getImageProps({
     src,
     alt: "",
     width: shown,
     height: Math.round((shown * height) / width),
   });
-  return props.src;
-};
-
-// Built here so the image loader and the data model stay out of the client bundle.
-const devices = heroProjects.map((project) => ({
-  device: project.device,
-  title: project.title,
-  href: project.href,
-  icon: project.icon ?? false,
-  picture: pictureFor(project.device, project),
-  website: project.website ? pictureFor("laptop", project.website) : null,
-}));
+  const project = projects.find(({ slug }) => href === `/work/${slug}`);
+  return { form, title, href, category: project?.category ?? null, picture: props.src };
+});
 
 /**
- * Identity beside a 3D laptop and phone that play the projects. The
+ * Identity beside a 3D display of blocks that plays the projects. The
  * entrance is pure CSS: it plays on first paint, needs no hydration, and
  * always ends on the visible server-rendered copy.
  */
@@ -73,7 +62,7 @@ export default function Hero() {
             </SmartLink>
           </p>
         </div>
-        <DevicesStage items={devices} />
+        <MosaicStage items={showcase} />
       </Container>
     </section>
   );
