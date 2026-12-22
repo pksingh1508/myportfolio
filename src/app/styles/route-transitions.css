@@ -1,0 +1,182 @@
+/* ---- Route transitions ------------------------------------------------------ */
+
+/* Pages leave quickly and arrive gently; the floating header stays anchored
+   as the one fixed reference. The overlay never swallows clicks. */
+::view-transition {
+  pointer-events: none;
+}
+
+/* Named only while a transition runs: a permanent view-transition-name makes
+   the header a backdrop root, which switches off the blur of every glass
+   control inside it. */
+:root:active-view-transition .site-header {
+  view-transition-name: site-header;
+}
+
+::view-transition-group(site-header) {
+  z-index: 100;
+  animation: none;
+}
+
+::view-transition-old(site-header) {
+  display: none;
+}
+
+::view-transition-new(site-header) {
+  animation: none;
+}
+
+::view-transition-old(.page-exit) {
+  animation: page-exit 220ms var(--ease-out) both;
+}
+
+::view-transition-new(.page-enter) {
+  animation: page-enter 620ms var(--ease-out-expo) 100ms both;
+}
+
+@keyframes page-exit {
+  to {
+    opacity: 0;
+    filter: blur(6px);
+    translate: 0 -12px;
+  }
+}
+
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    translate: 0 24px;
+  }
+}
+
+/* Shared project shot (SharedShot): opening a case study from a selected-work
+   card flies its browser frame into the case-study hero frame while the
+   pages cross-fade underneath. One object moving says "same project, going
+   deeper". A brief blur mid-flight hides the scaling of the two snapshots. */
+::view-transition-group(.morph) {
+  animation-duration: 680ms;
+  animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1);
+}
+
+::view-transition-image-pair(.morph) {
+  animation: morph-soften 680ms var(--ease-out) both;
+}
+
+::view-transition-old(.morph),
+::view-transition-new(.morph) {
+  animation-duration: 420ms;
+  animation-timing-function: var(--ease-out);
+  /* The card crops its shot; the modal and case study show it whole. Both
+     snapshots fill the flying box, pinned to the browser bar, so a change
+     of aspect ratio reads as a crop opening up rather than a stretch. */
+  height: 100%;
+  object-fit: cover;
+  object-position: 50% 0;
+}
+
+/* Project modal: the scrim fades, the panel rises (a sheet sliding up on
+   phones), and the shot flies between the card and the panel above both.
+   All three sit above the anchored header, which the open modal covers,
+   so nothing jumps when the transition hands back to the live page. */
+::view-transition-group(project-modal-scrim) {
+  z-index: 101;
+}
+
+::view-transition-group(project-modal-panel) {
+  z-index: 102;
+}
+
+::view-transition-group(.morph) {
+  z-index: 103;
+}
+
+::view-transition-new(.modal-scrim-in) {
+  animation: modal-fade 420ms var(--ease-out) both;
+}
+
+::view-transition-old(.modal-scrim-out) {
+  animation: modal-fade 340ms var(--ease-out) reverse both;
+}
+
+::view-transition-new(.modal-panel-in) {
+  animation: modal-panel-rise 640ms var(--ease-out-expo) both;
+}
+
+::view-transition-old(.modal-panel-out) {
+  animation: modal-panel-fall 340ms cubic-bezier(0.5, 0, 0.75, 0) both;
+}
+
+/* Next project: the panel holds still and the new content fades in over the
+   old, which stays opaque so the page never shows through the panel. */
+::view-transition-group(.modal-panel-swap) {
+  animation: none;
+}
+
+::view-transition-old(.modal-panel-swap) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+::view-transition-new(.modal-panel-swap) {
+  animation: modal-fade 320ms var(--ease-out) both;
+  mix-blend-mode: normal;
+}
+
+@keyframes modal-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes modal-panel-rise {
+  from {
+    opacity: 0;
+    translate: 0 3rem;
+    scale: 0.97;
+  }
+}
+
+@keyframes modal-panel-fall {
+  to {
+    opacity: 0;
+    translate: 0 2rem;
+    scale: 0.98;
+  }
+}
+
+@media (max-width: 767px) {
+  ::view-transition-new(.modal-panel-in) {
+    animation: modal-sheet-rise 560ms var(--ease-out-expo) both;
+  }
+
+  ::view-transition-old(.modal-panel-out) {
+    animation: modal-sheet-fall 360ms cubic-bezier(0.5, 0, 0.75, 0) both;
+  }
+
+  @supports not (view-transition-class: none) {
+    @media (prefers-reduced-motion: no-preference) {
+      .project-modal-panel {
+        animation: modal-sheet-rise 560ms var(--ease-out-expo) both;
+      }
+    }
+  }
+}
+
+@keyframes modal-sheet-rise {
+  from {
+    translate: 0 100%;
+  }
+}
+
+@keyframes modal-sheet-fall {
+  to {
+    translate: 0 100%;
+  }
+}
+
+@keyframes morph-soften {
+  40% {
+    filter: blur(2px);
+  }
+}

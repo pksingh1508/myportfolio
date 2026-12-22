@@ -79,7 +79,7 @@ const CURVE = 5.2;
 
 /**
  * The part of the scene that always fits the stage. The still image shows
- * the same rectangle; `.mosaic-poster` in globals.css holds its ratio.
+ * the same rectangle; `.mosaic-poster` in src/app/styles holds its ratio.
  */
 const FRAME = { width: 4.7, height: 4.23 };
 const DISTANCE = 13;

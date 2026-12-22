@@ -1,0 +1,132 @@
+/* ---- Contact finale ---------------------------------------------------------- */
+
+/* The page ends in the footer, which carries the finale on. */
+main:has(> .finale-panel) {
+  padding-block-end: 0;
+}
+
+.finale-panel {
+  position: relative;
+  display: grid;
+  align-content: center;
+  overflow: clip;
+  min-height: min(100svh, 60rem);
+  padding-block: clamp(6.5rem, 13vw, 10rem) clamp(5rem, 10vw, 8rem);
+  color: var(--color-white);
+  text-align: center;
+}
+
+.finale-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--color-night);
+  pointer-events: none;
+}
+
+.finale-bg::before,
+.finale-bg::after {
+  position: absolute;
+  inset: 0;
+  content: "";
+  pointer-events: none;
+}
+
+.finale-bg::before {
+  background:
+    radial-gradient(60% 70% at 50% 0%, rgb(255 255 255 / 0.12), transparent 70%),
+    radial-gradient(40% 50% at 50% 110%, rgb(255 255 255 / 0.06), transparent 70%);
+}
+
+/* A quiet dot grid; PointerSpot lights the dots nearest the pointer. */
+.finale-bg::after {
+  background-image: radial-gradient(circle, rgb(255 255 255 / 0.1) 1px, transparent 1.6px);
+  background-position: center;
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(60% 70% at 50% 40%, #000 0%, transparent 75%);
+  mask-image: radial-gradient(60% 70% at 50% 40%, #000 0%, transparent 75%);
+}
+
+.finale-copy {
+  display: grid;
+  justify-items: center;
+  gap: 1.5rem;
+  max-width: 60rem;
+  margin-inline: auto;
+}
+
+.finale-copy .eyebrow {
+  color: var(--color-fog);
+}
+
+.finale-title {
+  max-width: 15ch;
+  font-size: clamp(2.75rem, 1.5rem + 5vw, 6rem);
+  line-height: 0.98;
+  letter-spacing: -0.052em;
+}
+
+.finale-body {
+  max-width: 42ch;
+  color: var(--color-fog);
+  font-size: var(--text-lede);
+  line-height: 1.6;
+}
+
+.finale-copy .btn-row {
+  justify-content: center;
+  margin-block-start: 0.5rem;
+}
+
+.finale-links {
+  justify-content: center;
+  gap: 0.25rem 1.75rem;
+}
+
+.finale-links .text-link {
+  color: var(--color-fog);
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .finale-links .text-link:hover {
+    color: var(--color-white);
+  }
+}
+
+.copy-email {
+  gap: 0.75rem;
+}
+
+/* Phones: two equal, full-reach buttons instead of a ragged stack. */
+@media (max-width: 479px) {
+  .finale-copy .btn-row {
+    display: grid;
+    justify-content: stretch;
+    width: min(100%, 17rem);
+  }
+
+  .finale-copy .btn-row .btn-primary {
+    justify-content: space-between;
+    padding-inline-start: 1.375rem;
+  }
+
+  .finale-copy .copy-email {
+    justify-content: space-between;
+  }
+
+  .finale-copy .copy-label {
+    width: auto;
+    text-align: start;
+  }
+}
+
+.copy-label {
+  display: grid;
+  width: 7.25rem;
+  text-align: center;
+}
+
+.copy-label > span {
+  grid-area: 1 / 1;
+}

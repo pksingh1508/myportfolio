@@ -464,8 +464,7 @@ export async function createKeyboardView(
       frameMs = performance.now() - before;
     };
 
-    const rest = () => {
-      frame = 0;
+    const report = () => {
       options.onRest?.({
         calls: renderer.info.render.calls,
         triangles: renderer.info.render.triangles,
@@ -475,9 +474,15 @@ export async function createKeyboardView(
       });
     };
 
+    const rest = () => {
+      frame = 0;
+      report();
+    };
+
     const ratio = createRatioGuard((value) => renderer.setPixelRatio(value));
 
     const tick = (now: number) => {
+      if (disposed) return;
       // The first frame after a rest has no real interval behind it.
       if (!fresh) ratio.sample(now - previous);
       fresh = false;
@@ -854,7 +859,8 @@ export async function createKeyboardView(
     host.append(canvas);
     resize();
     setupMs = performance.now() - started;
-    rest();
+    // Not `rest`: a frame may be waiting, and dropping it would let it outlive the view.
+    report();
 
     const resizer = new ResizeObserver(resize);
     resizer.observe(host);

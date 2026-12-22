@@ -1,0 +1,392 @@
+/* ---- Hero ---------------------------------------------------------------- */
+
+.hero-section {
+  position: relative;
+  margin-block-start: calc(-1 * (var(--header-height) + 2rem));
+  overflow: clip;
+}
+
+/* A soft spotlight behind the display and a hairline grid that fades out. */
+.hero-section::before,
+.hero-section::after {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  content: "";
+  pointer-events: none;
+}
+
+.hero-section::before {
+  background:
+    radial-gradient(55% 60% at 82% 50%, var(--hero-glow) 0%, transparent 72%),
+    radial-gradient(45% 45% at 0% 0%, var(--hero-glow-soft) 0%, transparent 70%);
+}
+
+.hero-section::after {
+  background-image:
+    linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
+  background-position: center top;
+  background-size: 72px 72px;
+  -webkit-mask-image: radial-gradient(75% 65% at 30% 35%, #000 0%, transparent 72%);
+  mask-image: radial-gradient(75% 65% at 30% 35%, #000 0%, transparent 72%);
+}
+
+.hero-grid {
+  position: relative;
+  display: grid;
+  align-items: center;
+  gap: 3rem;
+  padding-block: calc(var(--header-height) + 3.5rem) 2rem;
+}
+
+.hero-copy {
+  position: relative;
+  z-index: 2;
+  display: grid;
+  justify-items: start;
+  min-width: 0;
+}
+
+.hero-title {
+  margin-block-start: 1.75rem;
+  font-size: clamp(3rem, 1.2rem + 5.2vw, 5.75rem);
+  font-weight: 600;
+  line-height: 0.96;
+  letter-spacing: -0.052em;
+}
+
+.hero-line {
+  display: block;
+}
+
+.hero-line > span {
+  display: block;
+}
+
+.hero-line-muted {
+  color: var(--color-graphite);
+  font-weight: 500;
+}
+
+.hero-bio {
+  max-width: 40ch;
+  margin-block-start: 1.75rem;
+  color: var(--color-muted);
+  font-size: var(--text-lede);
+  line-height: 1.6;
+  letter-spacing: -0.012em;
+}
+
+.hero-copy .btn-row {
+  margin-block-start: 2.25rem;
+}
+
+/* Page-load entrance is pure CSS so it plays on first paint, never waits for
+   hydration, and always ends visible (also without JavaScript). */
+@media (prefers-reduced-motion: no-preference) {
+  .hero-line {
+    overflow: hidden;
+    margin-block-end: -0.12em;
+    padding-block-end: 0.12em;
+  }
+
+  .hero-line > span {
+    animation: line-rise 1200ms var(--ease-out-expo) backwards;
+    animation-delay: calc(100ms + var(--i, 0) * 110ms);
+  }
+
+  .intro {
+    animation: intro-rise 1100ms var(--ease-out-expo) backwards;
+    animation-delay: calc(100ms + var(--i, 0) * 110ms);
+  }
+
+  /* Large media rises without the blur, which is costly at that size. */
+  .project-media.intro {
+    animation-name: intro-rise-plain;
+  }
+}
+
+@keyframes line-rise {
+  from {
+    transform: translate3d(0, 108%, 0);
+  }
+}
+
+@keyframes intro-rise {
+  from {
+    opacity: 0;
+    filter: blur(8px);
+    transform: translate3d(0, 18px, 0);
+  }
+}
+
+@keyframes intro-rise-plain {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 32px, 0);
+  }
+}
+
+/* Hero display (MosaicStage): a 3D screen of blocks, a still of the same pose
+   under it, a line that names and links the project, and ticks to choose one. */
+.mosaic-stage {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  min-width: 0;
+  height: 30rem;
+}
+
+.mosaic-view {
+  position: relative;
+  flex: 1 1 0;
+  min-height: 0;
+  container-type: size;
+  /* The ground shadow fades out before it meets the canvas edge. */
+  mask-image:
+    linear-gradient(to right, transparent, #000 8%, #000 94%, transparent),
+    linear-gradient(#000 95%, transparent);
+  mask-composite: intersect;
+}
+
+.mosaic-host,
+.mosaic-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+/* Sideways drags turn the display; vertical swipes stay with the page. */
+.mosaic-canvas {
+  display: block;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Same rectangle as FRAME in mosaic-view.ts, so the live scene lands on it. */
+.mosaic-poster {
+  position: absolute;
+  inset: 50% auto auto 50%;
+  width: min(100cqw, 100cqh * 1.1111);
+  max-width: none;
+  height: auto;
+  aspect-ratio: 1600 / 1440;
+  pointer-events: none;
+  transform: translate(-50%, -50%);
+}
+
+/* Both show the same picture, so the swap needs no fade. */
+[data-live] .mosaic-poster {
+  visibility: hidden;
+}
+
+.mosaic-poster[data-for="dark"],
+[data-mode="dark"] .mosaic-poster[data-for="light"] {
+  display: none;
+}
+
+[data-mode="dark"] .mosaic-poster[data-for="dark"] {
+  display: block;
+}
+
+.mosaic-caption {
+  position: relative;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  /* Room for the controls from the start, so nothing moves when they arrive. */
+  grid-template-rows: 2.75rem 2.75rem;
+}
+
+.mosaic-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 2.75rem;
+  padding-inline: 0.75rem;
+  border-radius: var(--radius-pill);
+  color: var(--color-ink);
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
+
+.mosaic-category {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.mosaic-controls {
+  display: flex;
+  align-items: center;
+}
+
+/* The marks of the dial, laid flat: tall and dark for the project on screen. */
+.mosaic-tick {
+  position: relative;
+  width: 1.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.mosaic-tick::before,
+.mosaic-tick::after {
+  position: absolute;
+  top: calc(50% - 0.6875rem);
+  left: calc(50% - 1.5px);
+  width: 3px;
+  height: 1.375rem;
+  border-radius: 1.5px;
+  background: var(--color-graphite);
+  content: "";
+  transform: scaleY(0.5);
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    transform var(--dur-slow) var(--ease-out);
+}
+
+.mosaic-tick::after {
+  background: var(--color-ink);
+  opacity: 0;
+}
+
+.mosaic-tick[aria-current]::before {
+  transform: none;
+}
+
+.mosaic-tick[aria-current]::after {
+  opacity: 1;
+  transform: none;
+}
+
+.mosaic-pause {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 0;
+  border-radius: 50%;
+  background: none;
+  color: var(--color-muted);
+  cursor: pointer;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .mosaic-pause:hover {
+    color: var(--color-ink);
+  }
+
+  .mosaic-tick:hover::before {
+    background: var(--color-ink);
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Fills while the project is on, then the next one takes over. */
+  .mosaic-tick[data-playing]::after {
+    animation: mosaic-hold var(--hold) linear;
+    transform-origin: bottom;
+  }
+
+  .mosaic-controls {
+    animation: item-ink 600ms var(--ease-out) backwards;
+  }
+}
+
+@keyframes mosaic-hold {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mosaic-stage {
+    animation: intro-rise-plain 1200ms var(--ease-out-expo) 250ms backwards;
+  }
+
+  /* A new project's name follows its picture onto the screen. */
+  [data-live] .mosaic-link > span:not(.link-arrow) {
+    animation: mosaic-name 520ms var(--ease-out) 180ms backwards;
+  }
+}
+
+@keyframes mosaic-name {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+@media (min-width: 1024px) {
+  .hero-section {
+    min-height: max(640px, 100svh);
+  }
+
+  /* A little smaller on narrow laptops, clear of the display beside it. */
+  .hero-title {
+    font-size: clamp(3rem, min(6.6vw, 1.2rem + 5.2vw), 5.75rem);
+  }
+
+  /* The stage anchors to the section, so the copy column aligns to the shell. */
+  .hero-grid {
+    position: static;
+    grid-template-columns: minmax(0, 1.3fr) minmax(0, 0.7fr);
+    min-height: max(640px, 100svh);
+    padding-block: calc(var(--header-height) + 2rem) 4rem;
+  }
+
+  .hero-grid .mosaic-stage {
+    position: absolute;
+    inset: var(--header-height) max(1rem, 50% - 52rem) 2rem auto;
+    width: min(44%, 46rem);
+    height: auto;
+    justify-content: center;
+  }
+
+  /* As tall as the display, so its caption stays close. */
+  .mosaic-view {
+    flex: 0 1 auto;
+    aspect-ratio: 1 / 0.92;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero-grid {
+    gap: 2rem;
+    padding-block-start: calc(var(--header-height) + 2.5rem);
+  }
+
+  .hero-title {
+    margin-block-start: 1.25rem;
+    font-size: clamp(2.5rem, 10.6vw, 3.75rem);
+  }
+
+  .hero-copy .btn {
+    gap: 0.625rem;
+    padding-inline: 1.125rem;
+    font-size: 0.875rem;
+  }
+
+  .hero-copy .btn:has(.link-arrow) {
+    padding-inline-end: 0.4rem;
+  }
+
+  .hero-copy .btn-row {
+    gap: 0.625rem;
+  }
+
+  .mosaic-stage {
+    height: 24rem;
+  }
+}

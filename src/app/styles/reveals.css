@@ -1,0 +1,122 @@
+/* ---- One-shot scroll reveals ---------------------------------------------------- */
+
+/* Server HTML stays readable. The pre-reveal pose applies only while the
+   client can still play the reveal; if hydration never arrives, the inline
+   failsafe in the root layout sets data-hydrated="fallback" and everything
+   shows. Reveals play once, on transform and opacity only. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js:not([data-hydrated="fallback"]) [data-reveal="self"]:not([data-revealed]),
+  html.js:not([data-hydrated="fallback"]) [data-reveal="stagger"]:not([data-revealed]) > * {
+    opacity: 0;
+  }
+
+  [data-reveal="self"][data-revealed],
+  [data-reveal="stagger"][data-revealed] > * {
+    animation: reveal-rise 1000ms var(--ease-out-expo) backwards;
+    animation-delay: calc(var(--reveal-delay, 0ms) + var(--i, 0) * 90ms);
+  }
+}
+
+/* Details on top of the block reveals: section titles rise out of a mask,
+   lists fill in one item after another. */
+@media (prefers-reduced-motion: no-preference) {
+  [data-reveal="stagger"][data-revealed] > h2:not(.eyebrow) {
+    transform-origin: 50% 100%;
+    animation-name: title-rise;
+    animation-duration: 1200ms;
+  }
+
+  [data-reveal][data-revealed] .timeline-points li {
+    animation: item-ink 700ms var(--ease-out) backwards;
+  }
+
+  [data-reveal][data-revealed] .tag-list li {
+    animation: item-pop 700ms var(--ease-out-expo) backwards;
+  }
+
+  [data-reveal][data-revealed] :is(.timeline-points, .tag-list) li {
+    animation-delay: calc(320ms + var(--n, 0) * 60ms);
+  }
+
+  :is(.timeline-points, .tag-list) li:nth-child(2) { --n: 1; }
+  :is(.timeline-points, .tag-list) li:nth-child(3) { --n: 2; }
+  :is(.timeline-points, .tag-list) li:nth-child(4) { --n: 3; }
+  :is(.timeline-points, .tag-list) li:nth-child(5) { --n: 4; }
+  :is(.timeline-points, .tag-list) li:nth-child(6) { --n: 5; }
+  :is(.timeline-points, .tag-list) li:nth-child(n + 7) { --n: 6; }
+
+  /* Scroll-linked, on the compositor. Browsers without scroll timelines show
+     the resting state. */
+  @supports (animation-timeline: view()) {
+    .hero-copy {
+      animation: hero-leave linear both;
+      animation-timeline: scroll(root);
+      animation-range: 12svh 88svh;
+    }
+
+    .finale-bg {
+      animation: panel-arrive linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 85%;
+    }
+
+    .footer-wordmark {
+      animation: wordmark-settle linear both;
+      animation-timeline: view();
+      animation-range: entry 0% entry 100%;
+    }
+  }
+}
+
+@keyframes title-rise {
+  from {
+    clip-path: inset(0 -0.2em 100%);
+    transform: perspective(7em) translate3d(0, 70%, 0) rotateX(-48deg);
+  }
+  to {
+    /* Wider than the box, so descenders and overhangs are never cut. */
+    clip-path: inset(-0.2em -0.2em -0.3em);
+  }
+}
+
+@keyframes item-ink {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes item-pop {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 10px, 0) scale(0.94);
+  }
+}
+
+@keyframes hero-leave {
+  to {
+    opacity: 0;
+    transform: translate3d(0, -4rem, 0) scale(0.97);
+  }
+}
+
+@keyframes panel-arrive {
+  from {
+    clip-path: inset(0 max(1.5rem, 50% - 36rem) round 2.5rem);
+  }
+  to {
+    clip-path: inset(0 0 round 0);
+  }
+}
+
+@keyframes wordmark-settle {
+  from {
+    transform: translate3d(0, 18%, 0);
+  }
+}
+
+@keyframes reveal-rise {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 28px, 0);
+  }
+}

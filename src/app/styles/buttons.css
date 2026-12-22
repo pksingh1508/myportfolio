@@ -1,0 +1,265 @@
+/* ---- Buttons and links --------------------------------------------------- */
+
+/* Pills are controls. transform/opacity/color only, explicit property lists. */
+.btn {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  min-height: 3rem;
+  padding-inline: 1.375rem;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  font: inherit;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  line-height: 1;
+  letter-spacing: -0.01em;
+  white-space: nowrap;
+  text-decoration: none;
+  cursor: pointer;
+  user-select: none;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    transform var(--dur-base) var(--ease-out),
+    translate var(--dur-slow) var(--ease-out);
+}
+
+.btn:has(.link-arrow) {
+  padding-inline-end: 0.5rem;
+}
+
+.btn-primary {
+  border-color: var(--color-ink);
+  background: linear-gradient(180deg, #2a2a2a 0%, var(--color-ink) 100%);
+  color: var(--color-white);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 1px 2px rgb(0 0 0 / 0.24),
+    0 6px 16px -4px rgb(0 0 0 / 0.3);
+}
+
+.btn-secondary {
+  border-color: var(--color-line-strong);
+  background: var(--glass-bg);
+  color: var(--color-ink);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.9),
+    0 1px 2px rgb(0 0 0 / 0.04);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+}
+
+.btn:active {
+  transform: scale(0.97);
+  transition-duration: var(--dur-press);
+}
+
+/* Inverted controls for dark surfaces. */
+:is(.night, .finale-panel, .project-cta, .site-footer, [data-mode="dark"]) .btn-primary {
+  border-color: var(--color-white);
+  background: linear-gradient(180deg, #ffffff 0%, #e9e9e9 100%);
+  color: var(--color-on-light);
+  box-shadow:
+    inset 0 -1px 0 rgb(0 0 0 / 0.08),
+    0 1px 2px rgb(0 0 0 / 0.5),
+    0 10px 30px -8px rgb(255 255 255 / 0.22);
+}
+
+:is(.night, .finale-panel, .project-cta, .site-footer, [data-mode="dark"]) .btn-secondary {
+  border-color: rgb(255 255 255 / 0.14);
+  background: rgb(255 255 255 / 0.05);
+  color: var(--color-white);
+  box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.08);
+}
+
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.link-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Quiet text link: the label draws its own underline on hover. */
+.text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  font-size: 0.9375rem;
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.text-link > span:first-child,
+.text-link:not(:has(.link-arrow)) {
+  background: linear-gradient(currentColor, currentColor) 0 100% / 0% 1px no-repeat;
+  transition: background-size var(--dur-base) var(--ease-out);
+}
+
+.text-link:not(:has(.link-arrow)) {
+  padding-block-end: 1px;
+}
+
+/* Two stacked arrows trade places on hover; direction comes from data-arrow. */
+.link-arrow {
+  --arrow-out: translate(110%, -110%);
+  --arrow-in: translate(-110%, 110%);
+  position: relative;
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 1rem;
+  height: 1rem;
+  overflow: hidden;
+}
+
+.link-arrow[data-arrow="down"] {
+  --arrow-out: translateY(110%);
+  --arrow-in: translateY(-110%);
+}
+
+.link-arrow[data-arrow="up"] {
+  --arrow-out: translateY(-110%);
+  --arrow-in: translateY(110%);
+}
+
+.link-arrow[data-arrow="right"] {
+  --arrow-out: translateX(110%);
+  --arrow-in: translateX(-110%);
+}
+
+.link-arrow[data-arrow="left"] {
+  --arrow-out: translateX(-110%);
+  --arrow-in: translateX(110%);
+}
+
+.link-arrow > svg {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  width: 100%;
+  height: 100%;
+  transition: transform 420ms var(--ease-out);
+}
+
+.link-arrow > svg:last-child {
+  transform: var(--arrow-in);
+}
+
+/* Inside pills the arrow sits in its own small disc. */
+.btn .link-arrow {
+  width: 2rem;
+  height: 2rem;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.14);
+}
+
+.btn .link-arrow > svg {
+  padding: 0.56rem;
+}
+
+.btn-secondary .link-arrow {
+  background: rgb(0 0 0 / 0.06);
+}
+
+:is(.night, .finale-panel, .project-cta, .site-footer, [data-mode="dark"]) .btn-primary .link-arrow {
+  background: rgb(0 0 0 / 0.08);
+}
+
+:is(.night, .finale-panel, .project-cta, .site-footer, [data-mode="dark"]) .btn-secondary .link-arrow {
+  background: rgb(255 255 255 / 0.1);
+}
+
+.icon {
+  display: block;
+  flex: 0 0 auto;
+  width: 1rem;
+  height: 1rem;
+}
+
+/* A leading mark travels with its label as one unit, ahead of the arrow. */
+.link-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.btn:has(.link-label) {
+  padding-inline-start: 1.125rem;
+}
+
+/* Platform marks share one optical height; each keeps its own ratio. */
+.icon-ios {
+  width: 1.0625rem;
+  height: 1.0625rem;
+  margin-block-start: -0.125rem;
+}
+
+.icon-android {
+  width: 1.375rem;
+  height: calc(1.375rem * 15 / 24);
+}
+
+/* Hover paint stays behind fine pointers so it never sticks on touch. */
+@media (hover: hover) and (pointer: fine) {
+  a:hover {
+    text-decoration-color: currentColor;
+  }
+
+  .btn-primary:hover {
+    transform: translateY(-1px);
+    box-shadow:
+      inset 0 1px 0 rgb(255 255 255 / 0.2),
+      0 2px 4px rgb(0 0 0 / 0.2),
+      0 14px 28px -8px rgb(0 0 0 / 0.38);
+  }
+
+  .btn-secondary:hover {
+    transform: translateY(-1px);
+    border-color: #bdbdbd;
+    background: var(--color-white);
+    box-shadow: var(--shadow-md);
+  }
+
+  :is(.night, .finale-panel, .project-cta, .site-footer, [data-mode="dark"]) .btn-primary:hover {
+    box-shadow:
+      inset 0 -1px 0 rgb(0 0 0 / 0.08),
+      0 2px 4px rgb(0 0 0 / 0.5),
+      0 16px 40px -8px rgb(255 255 255 / 0.3);
+  }
+
+  :is(.night, .finale-panel, .project-cta, .site-footer, [data-mode="dark"]) .btn-secondary:hover {
+    border-color: rgb(255 255 255 / 0.3);
+    background: rgb(255 255 255 / 0.1);
+    box-shadow: inset 0 1px 0 rgb(255 255 255 / 0.1);
+  }
+
+  .text-link:hover > span:first-child,
+  .text-link:not(:has(.link-arrow)):hover {
+    background-size: 100% 1px;
+  }
+
+  a:hover > .link-arrow > svg:first-child,
+  button:hover > .link-arrow > svg:first-child {
+    transform: var(--arrow-out);
+  }
+
+  a:hover > .link-arrow > svg:last-child,
+  button:hover > .link-arrow > svg:last-child {
+    transform: none;
+  }
+}

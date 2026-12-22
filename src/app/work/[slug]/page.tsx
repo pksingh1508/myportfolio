@@ -3,6 +3,7 @@ import PointerSpot from "../../../components/motion/PointerSpot";
 import SharedShot from "../../../components/motion/SharedShot";
 import type { Metadata } from "next";
 import type { CSSProperties } from "react";
+import Image from "next/image";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { contact, profile, projects, site } from "../../../constant/data";
@@ -18,7 +19,7 @@ type ProjectParams = {
   slug: string;
 };
 
-/** Stagger slot for the CSS page-load entrance (see `.intro` in globals.css). */
+/** Stagger slot for the CSS page-load entrance (see `.intro` in src/app/styles). */
 const step = (index: number) => ({ "--i": index }) as CSSProperties;
 
 export async function generateStaticParams(): Promise<ProjectParams[]> {
@@ -57,6 +58,30 @@ export async function generateMetadata({
       description: project.summary,
     },
   };
+}
+
+/** First screen of an adjacent project; its title is right beside it. */
+function NeighbourShot({ project }: { readonly project: Project }) {
+  const shot = project.media.find((item) => item.type === "image");
+  if (!shot) {
+    const icon = project.artwork?.icon;
+    if (!icon) return null;
+    return (
+      <span className="project-nav-shot project-nav-plate" aria-hidden="true">
+        <Image src={icon.src} width={icon.width} height={icon.height} sizes="6rem" alt="" />
+      </span>
+    );
+  }
+  return (
+    <Image
+      className="project-nav-shot"
+      src={shot.src}
+      width={shot.width}
+      height={shot.height}
+      sizes="(min-width: 640px) 34rem, 92vw"
+      alt=""
+    />
+  );
 }
 
 /**
@@ -198,23 +223,25 @@ export default async function ProjectPage({
               <ul>
                 {previous ? (
                   <li data-dir="previous">
-                    <a href={`/work/${previous.slug}`} className="project-nav-card">
+                    <a href={`/work/${previous.slug}`} className="project-nav-card" data-tilt="4">
                       <span className="project-nav-label">
                         <ArrowIcon direction="left" />
                         Previous project
                       </span>
                       <span className="project-nav-title">{previous.title}</span>
+                      <NeighbourShot project={previous} />
                     </a>
                   </li>
                 ) : null}
                 {next ? (
                   <li data-dir="next">
-                    <a href={`/work/${next.slug}`} className="project-nav-card">
+                    <a href={`/work/${next.slug}`} className="project-nav-card" data-tilt="4">
                       <span className="project-nav-label">
                         Next project
                         <ArrowIcon direction="right" />
                       </span>
                       <span className="project-nav-title">{next.title}</span>
+                      <NeighbourShot project={next} />
                     </a>
                   </li>
                 ) : null}

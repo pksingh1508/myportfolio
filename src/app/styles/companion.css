@@ -1,0 +1,177 @@
+/* ---- Companion --------------------------------------------------------------- */
+
+/* One 3D object from the hero to the footer (three/Companion). Its canvas is
+   fixed between the section backgrounds (z-index -2) and everything else, so
+   text always reads on top of it. That only works while no section makes its
+   own stacking context: no isolation, transform, filter, opacity, or
+   clip-path on a section or its background's parents. */
+.companion {
+  position: fixed;
+  inset: 0;
+  z-index: -1;
+  height: 100lvh;
+  pointer-events: none;
+}
+
+.companion-canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+/* Empty places the object fills. companion-view.ts measures them, so their
+   size and position here are the only place either is set. */
+.companion-slot {
+  display: none;
+  pointer-events: none;
+}
+
+.finale-bubble {
+  position: absolute;
+  inset: 0.875rem 0.625rem 0.625rem;
+  pointer-events: none;
+}
+
+@media (min-width: 768px) {
+  .finale-bubble {
+    inset: calc(var(--header-height) + 0.5rem) max(clamp(1.5rem, 5vw, 5.5rem), 50% - 36rem) clamp(1.5rem, 3vw, 2.75rem);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html.js .companion-slot {
+    display: block;
+  }
+
+  /* Off center, clear of the title at every width. */
+  .companion-slot[data-companion-slot="hero"] {
+    position: absolute;
+    inset: 2% 1% 2% 13%;
+  }
+
+  .companion-slot[data-companion-slot="work"] {
+    position: absolute;
+    top: -3.75rem;
+    right: 0;
+    width: 5rem;
+    height: 5rem;
+  }
+
+  .companion-slot[data-companion-slot="reel"] {
+    position: absolute;
+    top: calc(var(--header-height) - 1rem);
+    right: 0.75rem;
+    width: 5.5rem;
+    height: 5.5rem;
+  }
+
+  .skills-shell,
+  .footer-shell,
+  .section-heading {
+    position: relative;
+  }
+
+  .companion-slot:is([data-companion-slot="skills"], [data-companion-slot="experience"], [data-companion-slot="education"]) {
+    position: absolute;
+    top: 0;
+    right: 0;
+    width: clamp(5.25rem, 26vw, 7rem);
+    height: 7rem;
+  }
+
+  .companion-slot[data-companion-slot="about"] {
+    order: 3;
+    width: 100%;
+    height: 15rem;
+  }
+
+  .companion-slot[data-companion-slot="footer"] {
+    position: absolute;
+    top: 1.75rem;
+    right: 0;
+    width: 9rem;
+    height: 6rem;
+  }
+
+  .section-heading {
+    max-width: none;
+  }
+
+  @media (min-width: 768px) {
+    .companion-slot[data-companion-slot="work"] {
+      top: auto;
+      right: 2%;
+      bottom: 1rem;
+      width: 11rem;
+      height: 11rem;
+    }
+
+    /* Beside the brand, clear of the link columns. */
+    .companion-slot[data-companion-slot="footer"] {
+      right: calc(50% + 1.5rem);
+    }
+  }
+
+  @media (min-width: 1024px) {
+    .companion-slot[data-companion-slot="work"] {
+      right: 4%;
+      width: 14.5rem;
+      height: 14.5rem;
+    }
+
+    .companion-slot[data-companion-slot="reel"] {
+      top: auto;
+      right: clamp(1.5rem, 5vw, 9rem);
+      bottom: clamp(1.25rem, 4svh, 3rem);
+      width: clamp(8rem, 26svh, 17rem);
+      height: clamp(8rem, 26svh, 17rem);
+    }
+
+    /* The braces go around The Keyboard instead. */
+    html.js .companion-slot[data-companion-slot="skills"] {
+      display: none;
+    }
+
+    html.js .about-shell {
+      grid-template-columns: minmax(0, 1fr) clamp(18rem, 29vw, 26rem);
+      column-gap: clamp(2rem, 4vw, 4rem);
+    }
+
+    html.js .about-shell > * {
+      grid-column: 1;
+    }
+
+    html.js .about-shell > .companion-slot {
+      grid-area: 1 / 2 / 4 / 3;
+      height: 100%;
+    }
+
+    .section-heading {
+      position: sticky;
+      max-width: 30rem;
+    }
+
+    .companion-slot[data-companion-slot="experience"] {
+      position: static;
+      width: 100%;
+      margin-block-start: 1rem;
+      height: clamp(10rem, 42svh, 24rem);
+    }
+
+    /* The cap hovers over the latest degree. */
+    .companion-slot[data-companion-slot="education"] {
+      top: -1rem;
+      right: 1%;
+      width: 21%;
+      height: 12rem;
+    }
+
+    .companion-slot[data-companion-slot="footer"] {
+      top: clamp(3.5rem, 7vw, 5.5rem);
+      right: auto;
+      left: 30%;
+      width: 18%;
+      height: 14rem;
+    }
+  }
+}

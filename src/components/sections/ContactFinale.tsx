@@ -8,7 +8,8 @@ import Container from "../layout/Container";
 import SmartLink from "../ui/SmartLink";
 
 /**
- * Contact finale: a dark panel that bookends the selected-work chapter.
+ * Contact finale: a dark chapter that opens from a panel to the full width and
+ * runs on into the footer, as a bookend to the selected-work chapter.
  * The only centered text on the page.
  */
 export default function ContactFinale() {
@@ -17,12 +18,16 @@ export default function ContactFinale() {
   );
 
   return (
-    <section id="contact" aria-labelledby="contact-heading">
+    <section
+      id="contact"
+      aria-labelledby="contact-heading"
+      className="finale-panel"
+      data-header-theme="dark"
+    >
+      <span className="finale-bg" aria-hidden="true" />
+      <span className="finale-bubble" aria-hidden="true" />
+      <PointerSpot className="panel-spot" />
       <Container>
-        <div className="finale-panel" data-header-theme="dark">
-          <span className="finale-bg" aria-hidden="true" />
-          <span className="finale-bubble" aria-hidden="true" />
-          <PointerSpot className="panel-spot" />
           <Reveal className="finale-copy" stagger>
             <p className="eyebrow">
               <DecodeText text="Contact" />
@@ -58,7 +63,6 @@ export default function ContactFinale() {
               ))}
             </ul>
           </Reveal>
-        </div>
       </Container>
     </section>
   );

@@ -1,0 +1,748 @@
+/* ---- Header -------------------------------------------------------------- */
+
+/* The bar itself is transparent and click-through; only its controls float. */
+.site-header {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: var(--z-header);
+  pointer-events: none;
+}
+
+/* Without JavaScript the header flows with the page so the static menu
+   list below can never cover content. */
+html:not(.js) .site-header {
+  position: static;
+  pointer-events: auto;
+}
+
+/* Once the page scrolls, a soft scrim fades content out beneath the floating
+   controls. Its fill is a color (not a gradient) so it can cross-fade with
+   the theme; the mask supplies the fade. */
+.site-header::before {
+  position: absolute;
+  inset: 0 0 -1.5rem;
+  z-index: -1;
+  background-color: rgb(255 255 255 / 0.78);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+  -webkit-mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  mask-image: linear-gradient(to bottom, #000 60%, transparent);
+  transition:
+    opacity var(--dur-slow) var(--ease-out),
+    background-color var(--dur-slow) var(--ease-out);
+}
+
+.site-header[data-scrolled="true"]::before {
+  opacity: 1;
+}
+
+/* Dark zones can be inset panels with white margins, so the scrim only
+   blurs there; a tint would smear gray across the margins. */
+.site-header[data-theme="dark"]::before {
+  background-color: rgb(10 10 10 / 0);
+}
+
+html:not(.js) .site-header::before {
+  display: none;
+}
+
+.site-header-inner {
+  position: relative;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: var(--header-height);
+}
+
+.site-header-inner > * {
+  pointer-events: auto;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .site-header-inner {
+    animation: header-in 900ms var(--ease-out-expo) 120ms backwards;
+  }
+}
+
+@keyframes header-in {
+  from {
+    opacity: 0;
+    transform: translateY(-14px);
+  }
+}
+
+/* Brand: a fixed 44px glass mark. A glass pill scales out behind it on hover
+   and the name slides into view, so the navigation never shifts. */
+.brand {
+  --brand-ease: cubic-bezier(0.4, 0, 0.2, 1);
+  --brand-duration: 500ms;
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  flex-shrink: 0;
+  align-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: var(--radius-pill);
+  color: var(--color-ink);
+  text-decoration: none;
+}
+
+.brand::before {
+  position: absolute;
+  inset: 0 auto 0 0;
+  z-index: -1;
+  width: 190px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg-strong);
+  box-shadow: var(--shadow-md);
+  content: "";
+  opacity: 0;
+  pointer-events: none;
+  transform: scaleX(0.231579); /* 44px closed / 190px open */
+  transform-origin: left center;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  transition:
+    opacity var(--brand-duration) var(--brand-ease),
+    transform var(--brand-duration) var(--brand-ease);
+}
+
+.brand-mark {
+  display: grid;
+  flex: 0 0 44px;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  background: var(--glass-bg-strong);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  font-size: 0.9375rem;
+  font-weight: 700;
+  letter-spacing: -0.06em;
+  transform: rotate(0deg);
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  transition:
+    transform 650ms var(--brand-ease),
+    border-color var(--brand-duration) var(--brand-ease),
+    background-color var(--brand-duration) var(--brand-ease),
+    box-shadow var(--brand-duration) var(--brand-ease);
+}
+
+.brand-name-window {
+  position: absolute;
+  inset: 0 auto 0 44px;
+  display: flex;
+  align-items: center;
+  width: 146px;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.brand-name {
+  position: relative;
+  inset-inline-start: 4px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-16px);
+  transition:
+    opacity var(--brand-duration) var(--brand-ease),
+    transform var(--brand-duration) var(--brand-ease);
+}
+
+.brand:focus-visible::before {
+  opacity: 1;
+  transform: scaleX(1);
+}
+
+.brand:focus-visible .brand-name {
+  opacity: 1;
+  transform: translateX(0);
+}
+
+.brand:focus-visible .brand-mark {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .brand:hover::before {
+    opacity: 1;
+    transform: scaleX(1);
+  }
+
+  .brand:hover .brand-name {
+    opacity: 1;
+    transform: translateX(0);
+  }
+
+  .brand:hover .brand-mark {
+    border-color: transparent;
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .brand:hover .brand-mark {
+    transform: rotate(360deg);
+  }
+}
+
+/* Desktop navigation: a floating glass segmented control. */
+.desktop-nav {
+  display: none;
+}
+
+.desktop-nav-list {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg);
+  box-shadow: var(--shadow-md), inset 0 1px 0 rgb(255 255 255 / 0.7);
+  list-style: none;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out);
+}
+
+.desktop-nav-list a {
+  position: relative;
+  isolation: isolate;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding-inline: 1rem;
+  border-radius: var(--radius-pill);
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.desktop-nav-list a[aria-current="location"] {
+  color: var(--color-white);
+}
+
+.nav-hover,
+.nav-active {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+}
+
+.nav-hover {
+  background: rgb(0 0 0 / 0.055);
+}
+
+.nav-active {
+  background: linear-gradient(180deg, #2a2a2a 0%, var(--color-ink) 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.14),
+    0 1px 2px rgb(0 0 0 / 0.2),
+    0 4px 12px -2px rgb(0 0 0 / 0.25);
+}
+
+@media (pointer: coarse) {
+  .desktop-nav-list a {
+    min-height: 44px;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .desktop-nav-list a:hover {
+    color: var(--color-ink);
+  }
+
+  .desktop-nav-list a[aria-current="location"]:hover {
+    color: var(--color-white);
+  }
+}
+
+/* Dark chapter underneath, or the dark color mode: the glass turns smoke and
+   the thumb inverts. Dark mode is keyed off <html data-mode> here in CSS, so
+   the header can never fall out of step with the page. */
+:is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) {
+  --focus-ring: var(--color-white);
+}
+
+:is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .desktop-nav-list {
+  border-color: var(--glass-night-border);
+  background: var(--glass-night-bg);
+  box-shadow:
+    0 12px 32px -8px rgb(0 0 0 / 0.6),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+}
+
+:is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .desktop-nav-list a {
+  color: var(--color-fog);
+}
+
+:is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .desktop-nav-list a[aria-current="location"] {
+  color: var(--color-on-light);
+}
+
+:is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .nav-hover {
+  background: rgb(255 255 255 / 0.09);
+}
+
+:is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .nav-active {
+  background: linear-gradient(180deg, #ffffff 0%, #e6e6e6 100%);
+  box-shadow: 0 1px 2px rgb(0 0 0 / 0.4);
+}
+
+:is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .brand-mark,
+:is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .brand::before,
+:is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .menu-trigger,
+:is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .theme-toggle {
+  border-color: var(--glass-night-border);
+  background-color: var(--glass-night-bg);
+  box-shadow:
+    0 12px 32px -8px rgb(0 0 0 / 0.6),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+  color: var(--color-white);
+}
+
+:is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .brand {
+  color: var(--color-white);
+}
+
+:is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .brand:focus-visible .brand-mark {
+  border-color: transparent;
+  background-color: transparent;
+  box-shadow: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .brand:hover .brand-mark {
+    border-color: transparent;
+    background-color: transparent;
+    box-shadow: none;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .desktop-nav-list a:hover {
+    color: var(--color-white);
+  }
+
+  :is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .desktop-nav-list a[aria-current="location"]:hover {
+    color: var(--color-on-light);
+  }
+}
+
+/* Nav, color-mode switch, and mobile menu form one group, so the switch sits
+   just right of the nav (after Contact) and glides with it when the header
+   moves from centered to split (HeaderState FLIPs the whole group). On
+   mobile the group holds the switch and the menu trigger. */
+.header-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+@media (max-width: 767px) {
+  .header-controls {
+    margin-inline-start: auto;
+  }
+}
+
+/* Color-mode switch (ThemeToggle): a glass disc like the brand mark, as tall
+   as the nav pill on desktop. The icon is CSS-owned: in dark mode the sun's
+   rays fold away, its core swells, and a mask disc slides over it to cut the
+   crescent. It needs JavaScript, so it is hidden without. */
+.theme-toggle {
+  display: inline-grid;
+  flex: 0 0 auto;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--glass-border);
+  border-radius: 50%;
+  background: var(--glass-bg-strong);
+  box-shadow: var(--shadow-sm), inset 0 1px 0 var(--edge-light);
+  color: var(--color-ink);
+  cursor: pointer;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-base) var(--ease-out),
+    transform var(--dur-press) var(--ease-press);
+}
+
+html:not(.js) .theme-toggle {
+  display: none;
+}
+
+.theme-toggle:active {
+  transform: scale(0.92);
+}
+
+.theme-icon {
+  display: block;
+  width: 20px;
+  height: 20px;
+  overflow: visible;
+}
+
+.theme-icon-core,
+.theme-icon-rays,
+.theme-icon-cutout {
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.theme-icon-core {
+  transition: transform 600ms var(--ease-out-expo);
+}
+
+.theme-icon-rays {
+  transition:
+    transform 600ms var(--ease-out-expo),
+    opacity 300ms var(--ease-out);
+}
+
+/* Parked outside the core in light mode. */
+.theme-icon-cutout {
+  transform: translate(9px, -9px);
+  transition: transform 600ms var(--ease-out-expo);
+}
+
+[data-mode="dark"] .theme-icon-core {
+  transform: scale(1.55);
+}
+
+[data-mode="dark"] .theme-icon-rays {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.4);
+}
+
+[data-mode="dark"] .theme-icon-cutout {
+  transform: translate(0, 0);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .theme-toggle:hover {
+    border-color: var(--color-line-strong);
+  }
+
+  :is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .theme-toggle:hover {
+    border-color: rgb(255 255 255 / 0.22);
+  }
+
+  .theme-toggle:hover .theme-icon-rays {
+    transform: rotate(45deg);
+  }
+
+  [data-mode="dark"] .theme-toggle:hover .theme-icon-rays {
+    transform: rotate(-90deg) scale(0.4);
+  }
+}
+
+/* Desktop: match the pill (40px links + 4px padding + 1px border). */
+@media (min-width: 768px) {
+  .theme-toggle {
+    width: 50px;
+    height: 50px;
+  }
+}
+
+@media (min-width: 768px) and (pointer: coarse) {
+  .theme-toggle {
+    width: 54px;
+    height: 54px;
+  }
+}
+
+@media (min-width: 768px) {
+  .desktop-nav {
+    display: block;
+  }
+
+  .site-menu {
+    display: none;
+  }
+}
+
+/* Header morph: at the top of the homepage the nav sits centered with the
+   brand hidden (the hero already names the owner); once the hero ends the
+   brand slides in on the left and the nav glides right. The brand is
+   absolutely positioned so its fade never disturbs layout; HeaderState
+   animates the nav's travel with FLIP (transform only). No-JS and mobile
+   always show the full brand + nav bar. */
+@media (min-width: 768px) {
+  html.js .site-header .brand {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    transform: translate(0, -50%);
+  }
+
+  html.js .site-header[data-nav="center"] .site-header-inner {
+    justify-content: center;
+  }
+
+  html.js .site-header[data-nav="split"] .site-header-inner {
+    justify-content: flex-end;
+  }
+
+  html.js .site-header[data-nav="center"] .brand {
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+    transform: translate(-16px, -50%);
+    transition:
+      opacity 240ms var(--ease-out),
+      transform 380ms var(--ease-out),
+      visibility 0s linear 380ms;
+  }
+
+  html.js .site-header[data-nav="split"] .brand {
+    visibility: visible;
+    opacity: 1;
+    pointer-events: auto;
+    transform: translate(0, -50%);
+    transition:
+      opacity 320ms var(--ease-out) 90ms,
+      transform 480ms var(--ease-out) 90ms,
+      visibility 0s;
+  }
+}
+
+@media (max-width: 767px) {
+  :root {
+    --header-height: 4.5rem;
+  }
+}
+
+/* Mobile disclosure menu (< 768px). CSS owns the motion so rapid toggles
+   retarget instead of restarting. */
+.site-menu {
+  position: relative;
+}
+
+.menu-trigger {
+  display: none;
+  align-items: center;
+  gap: 0.625rem;
+  min-height: 44px;
+  padding-inline: 1rem 1.125rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg-strong);
+  box-shadow: var(--shadow-md), inset 0 1px 0 rgb(255 255 255 / 0.9);
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    border-color var(--dur-base) var(--ease-out),
+    color var(--dur-base) var(--ease-out),
+    transform var(--dur-press) var(--ease-press);
+}
+
+html.js .menu-trigger {
+  display: inline-flex;
+}
+
+.menu-trigger:active {
+  transform: scale(0.96);
+}
+
+.menu-icon {
+  position: relative;
+  flex-shrink: 0;
+  width: 16px;
+  height: 10px;
+}
+
+.menu-icon > span {
+  position: absolute;
+  left: 0;
+  width: 100%;
+  height: 1.5px;
+  border-radius: 2px;
+  background-color: currentColor;
+  transition: transform 320ms var(--ease-out);
+}
+
+.menu-icon > span:first-child {
+  top: 0;
+}
+
+.menu-icon > span:last-child {
+  bottom: 0;
+}
+
+.menu-trigger[aria-expanded="true"] .menu-icon > span:first-child {
+  transform: translateY(4.25px) rotate(45deg);
+}
+
+.menu-trigger[aria-expanded="true"] .menu-icon > span:last-child {
+  transform: translateY(-4.25px) rotate(-45deg);
+}
+
+/* No-JS: the panel is a static list inside the (now static) header. */
+.menu-panel {
+  padding: 0.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-surface);
+}
+
+html.js .menu-panel {
+  position: absolute;
+  top: calc(100% + 0.625rem);
+  right: 0;
+  z-index: var(--z-menu);
+  width: min(22rem, calc(100vw - 2.5rem));
+  max-height: calc(100dvh - var(--header-height) - 1.5rem);
+  overflow: auto;
+  border-color: var(--glass-border);
+  background: rgb(255 255 255 / 0.84);
+  box-shadow: var(--shadow-xl);
+  transform-origin: top right;
+  -webkit-backdrop-filter: blur(24px) saturate(1.8);
+  backdrop-filter: blur(24px) saturate(1.8);
+  transition:
+    opacity 260ms var(--ease-out),
+    transform 380ms var(--ease-out-expo),
+    visibility 0s;
+}
+
+html.js .menu-panel[data-open="false"] {
+  visibility: hidden;
+  opacity: 0;
+  transform: translateY(-8px) scale(0.96);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 240ms var(--ease-out),
+    visibility 0s 240ms;
+}
+
+.menu-panel ul {
+  display: grid;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.menu-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 52px;
+  padding: 0.5rem 0.875rem;
+  border-radius: 14px;
+  font-size: 1.375rem;
+  font-weight: 500;
+  letter-spacing: -0.035em;
+  text-decoration: none;
+  transition: background-color var(--dur-fast) var(--ease-out);
+}
+
+.menu-link-index {
+  color: var(--color-graphite);
+  font-size: 0.75rem;
+  letter-spacing: 0;
+}
+
+html.js .menu-item {
+  opacity: 0;
+  transform: translateY(8px);
+  transition:
+    opacity 200ms var(--ease-out),
+    transform 200ms var(--ease-out);
+}
+
+html.js .menu-panel[data-open="true"] .menu-item {
+  opacity: 1;
+  transform: none;
+  transition:
+    opacity 360ms var(--ease-out) calc(60ms + var(--menu-index, 0) * 35ms),
+    transform 480ms var(--ease-out-expo) calc(60ms + var(--menu-index, 0) * 35ms);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .menu-link:hover {
+    background-color: rgb(0 0 0 / 0.045);
+  }
+}
+
+html.js :is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .menu-panel {
+  border-color: var(--glass-night-border);
+  background: rgb(22 22 22 / 0.82);
+  box-shadow:
+    0 24px 64px -16px rgb(0 0 0 / 0.8),
+    inset 0 1px 0 rgb(255 255 255 / 0.06);
+  color: var(--color-white);
+}
+
+:is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .menu-link-index {
+  color: var(--color-fog);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  :is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .menu-link:hover {
+    background-color: rgb(255 255 255 / 0.07);
+  }
+}
+
+html:not(.js) .site-header-inner {
+  flex-wrap: wrap;
+  justify-content: space-between;
+  padding-block: 0.75rem;
+}
+
+html:not(.js) .site-header .brand {
+  position: relative;
+  visibility: visible;
+  opacity: 1;
+  pointer-events: auto;
+  transform: none;
+}
+
+@media (max-width: 767px) {
+  html:not(.js) .header-controls,
+  html:not(.js) .site-menu {
+    width: 100%;
+  }
+
+  html:not(.js) .menu-panel ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  html:not(.js) .menu-link {
+    font-size: 1.0625rem;
+  }
+}

@@ -3,6 +3,7 @@ import { contact, profile, site } from "../../constant/data";
 import { describeLink } from "../../lib/describe-link";
 import Container from "./Container";
 import SmartLink from "../ui/SmartLink";
+import PointerSpot from "../motion/PointerSpot";
 import Reveal from "../motion/Reveal";
 
 /**
@@ -11,8 +12,9 @@ import Reveal from "../motion/Reveal";
  * Reference-inspired composition: the shared navbar brand (same 44px mark
  * plus pill-reveal hover), positioning line, and the primary conversion
  * pair on the left; two link columns on the right; and an oversized
- * first-name backdrop that softens into the copyright baseline. Its
- * letters rise one after another when the footer arrives (CSS).
+ * first-name backdrop that a pointer lights up. Its letters rise one after
+ * another when the footer arrives (CSS). Dark in both color modes: it carries
+ * on the contact finale.
  *
  * Social labels stay short in the visible UI ("Email", "LinkedIn",
  * "GitHub") with the contact-section arrow affordance, while the
@@ -25,7 +27,9 @@ export default function SiteFooter() {
   );
 
   return (
-    <footer className="site-footer">
+    <footer className="site-footer" data-header-theme="dark">
+      <span className="footer-bg" aria-hidden="true" />
+      <PointerSpot className="footer-light" />
       <Container className="footer-shell">
         <span className="companion-slot" data-companion-slot="footer" aria-hidden="true" />
         <Reveal className="footer-top" stagger>
@@ -94,8 +98,7 @@ export default function SiteFooter() {
                 style={{ "--i": index } as CSSProperties}
               >
                 <span className="footer-letter-glyph">
-                  <span className="footer-wordmark-sharp">{letter}</span>
-                  <span className="footer-wordmark-blur">{letter}</span>
+                  {letter}
                 </span>
               </span>
             ))}

@@ -1,0 +1,73 @@
+/* ---- Odometer ---------------------------------------------------------------- */
+
+/* Each digit is a two-turn 0–9 drum drawn with generated content, resting on
+   its final digit (second turn) by default. A reveal rolls it up from 0, so
+   every column spins at least one full turn and lands with an expo ease.
+   Columns land left to right. Static characters (",", "+", "%") never move. */
+.odometer {
+  display: block;
+}
+
+.odo-face {
+  --odo-lh: 1.1;
+  display: flex;
+  align-items: flex-start;
+  height: calc(var(--odo-lh) * 1em);
+  line-height: var(--odo-lh);
+  font-variant-numeric: tabular-nums;
+  user-select: none;
+}
+
+.odo-cell,
+.odo-char {
+  display: block;
+  flex: 0 0 auto;
+  height: calc(var(--odo-lh) * 1em);
+}
+
+/* Letter-spacing would narrow the drum below its glyphs and clip them, so
+   tracking comes from a small negative margin instead. The edge fade turns
+   the window into a drum: passing digits soften in and out, and it stops
+   short of a resting digit's ink (about 17%–84% of the cell in Geist). */
+.odo-cell {
+  overflow: hidden;
+  letter-spacing: 0;
+  -webkit-mask-image: linear-gradient(to bottom, transparent, #000 13%, #000 87%, transparent);
+  mask-image: linear-gradient(to bottom, transparent, #000 13%, #000 87%, transparent);
+}
+
+.odo-cell + .odo-cell,
+.odo-cell + .odo-char,
+.odo-char + .odo-cell {
+  margin-inline-start: -0.04em;
+}
+
+.odo-char::before {
+  content: attr(data-char);
+}
+
+.odo-cell::before {
+  display: block;
+  white-space: pre;
+  content: "0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9\A 0\A 1\A 2\A 3\A 4\A 5\A 6\A 7\A 8\A 9";
+  transform: translateY(calc((var(--d) + 10) * var(--odo-lh) * -1em));
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  [data-revealed] .odo-cell::before,
+  [data-revealing] .odo-cell::before {
+    animation: odo-roll 2100ms var(--ease-out-expo) backwards;
+    animation-delay: calc(var(--reveal-delay, 0ms) + var(--i, 0) * 90ms + 160ms + var(--c, 0) * 110ms);
+  }
+
+  /* Case-study outcomes follow their own item stagger. */
+  .case-section[data-revealing] .odo-cell::before {
+    animation-delay: calc(240ms + var(--case-index, 0) * 70ms + var(--c, 0) * 110ms);
+  }
+}
+
+@keyframes odo-roll {
+  from {
+    transform: translateY(0);
+  }
+}

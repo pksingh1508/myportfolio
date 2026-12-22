@@ -1,0 +1,450 @@
+/* ---- Skills ---------------------------------------------------------------- */
+
+.skills-list {
+  margin: 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.skill-row {
+  display: grid;
+  gap: 0.75rem;
+  padding-block: 1.75rem;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.skill-row dt {
+  display: flex;
+  align-items: baseline;
+  gap: 0.75rem;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
+.skill-row dd {
+  margin: 0;
+}
+
+/* Separators lead their item and sit in a clipped gutter, so a wrapped line
+   never starts or ends with a stray mark. */
+.skill-items,
+.timeline-org {
+  --sep: 1.375rem;
+  display: flex;
+  flex-wrap: wrap;
+  clip-path: inset(-0.5rem -0.5rem -0.5rem calc(var(--sep) - 0.375rem));
+}
+
+.skill-items {
+  gap: 0.375rem 0;
+  margin: 0 0 0 calc(var(--sep) * -1);
+  padding: 0;
+  color: var(--color-muted);
+  font-size: 1rem;
+  line-height: 1.5;
+  list-style: none;
+}
+
+.skill-items li::before,
+.timeline-org > span::before {
+  display: inline-block;
+  width: var(--sep);
+  padding-inline-end: 0.125rem;
+  text-align: center;
+}
+
+.skill-items li::before {
+  color: var(--color-line-strong);
+  content: "/";
+}
+
+/* A skill with work behind it: the count says how much, the readout where. */
+.skill-button {
+  position: relative;
+  padding: 0;
+  border: 0;
+  background: linear-gradient(currentColor, currentColor) 0 92% / 0% 1px no-repeat;
+  color: inherit;
+  font: inherit;
+  letter-spacing: inherit;
+  cursor: pointer;
+  transition:
+    color var(--dur-fast) var(--ease-out),
+    background-size var(--dur-base) var(--ease-out);
+}
+
+/* A larger target than the text, without moving the line. */
+.skill-button::after {
+  position: absolute;
+  inset: -0.375rem -0.25rem;
+  content: "";
+}
+
+.skill-button sup {
+  margin-inline-start: 0.1875rem;
+  color: var(--color-graphite);
+  font-size: 0.6875rem;
+  font-variant-numeric: tabular-nums;
+  line-height: 0;
+  vertical-align: 0.45em;
+}
+
+.skills-readout-name {
+  font-size: 1.375rem;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: -0.035em;
+}
+
+.skills-readout-label {
+  color: var(--color-graphite);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.skills-readout-name + .skills-readout-label {
+  margin-block-start: 0.75rem;
+}
+
+.skill-evidence {
+  margin: 0.25rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.skill-evidence .text-link {
+  min-height: 2.25rem;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .skills-readout-body,
+  .skill-inline,
+  .skill-trace-result,
+  .skill-trace > .text-link {
+    animation: readout-in 260ms var(--ease-out);
+  }
+}
+
+@keyframes readout-in {
+  from {
+    opacity: 0;
+    transform: translate3d(0, 6px, 0);
+  }
+}
+
+/* Trace a project: follows the list while the stage is still docked. */
+.skill-trace {
+  padding-block: 1.75rem;
+}
+
+html:not(.js) .skill-trace,
+html:not(.js) .stack-trace-link {
+  display: none;
+}
+
+.skill-trace h3 {
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.35;
+  letter-spacing: -0.02em;
+}
+
+.skill-trace-hint {
+  margin-block-start: 0.25rem;
+  color: var(--color-muted);
+}
+
+.skill-trace-projects {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 1.125rem 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.trace-button {
+  min-height: 2.75rem;
+  padding: 0.375rem 1rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 999px;
+  background: transparent;
+  color: var(--color-ink);
+  font: inherit;
+  font-size: 0.9375rem;
+  letter-spacing: -0.01em;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.trace-button:active {
+  transform: scale(0.97);
+}
+
+.trace-button[aria-pressed="true"] {
+  border-color: var(--color-ink);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+}
+
+/* Two to a row on phones: fewer rows, so the result lands on screen. */
+@media (max-width: 599px) {
+  .skill-trace-projects li {
+    flex: 1 0 40%;
+  }
+
+  .trace-button {
+    width: 100%;
+    padding-inline: 0.5rem;
+    font-size: 0.875rem;
+    white-space: nowrap;
+  }
+}
+
+.skill-trace-result {
+  padding-block-start: 1.25rem;
+}
+
+.skill-trace-names {
+  margin-block-start: 0.25rem;
+  font-size: 1.0625rem;
+  line-height: 1.5;
+}
+
+.skill-trace-rest {
+  margin-block-start: 0.25rem;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.skill-trace > .text-link,
+.stack-trace-link .text-link {
+  min-height: 2.75rem;
+}
+
+.stack-trace-link {
+  margin-block-start: 1rem;
+}
+
+/* Layout: the stage docks and the list scrolls past, beside it on wide
+   screens and underneath it on the rest. Stacked, it has to be flex: a grid
+   item only sticks within its own row. */
+.skills-layout {
+  display: flex;
+  flex-direction: column;
+  gap: 2rem clamp(2.5rem, 6vw, 5.5rem);
+}
+
+.skills-layout .section-heading {
+  position: static;
+}
+
+.skills-dock {
+  min-width: 0;
+}
+
+.skills-dock .keyboard-stage {
+  height: 19rem;
+}
+
+@media (min-width: 1024px) {
+  .skills-layout {
+    display: grid;
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
+    align-items: start;
+  }
+
+  .skills-layout .section-heading {
+    grid-column: 1 / -1;
+  }
+
+  .skills-dock {
+    position: sticky;
+    top: calc(var(--header-height) + 0.5rem);
+  }
+
+  /* The readout keeps its room when empty, so the stage never moves. */
+  .skills-readout {
+    min-height: 9.5rem;
+  }
+
+  .skills-readout-body {
+    padding-block-start: 1.25rem;
+    border-top: 1px solid var(--color-line);
+  }
+
+  .skills-readout .skill-evidence {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.5rem;
+  }
+
+  .skills-dock .keyboard-stage {
+    height: clamp(16rem, calc(100svh - var(--header-height) - 12rem), 42rem);
+  }
+
+  .skills-layout .skill-row {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 1rem;
+    align-content: start;
+  }
+
+  .skills-layout .row-index {
+    flex: 0 0 1.625rem;
+  }
+
+  .skills-layout .skill-row dd {
+    padding-inline-start: 2.375rem;
+  }
+
+  .skill-inline {
+    display: none;
+  }
+
+  .skill-button[data-shown] {
+    color: var(--color-ink);
+    background-size: 100% 1px;
+  }
+}
+
+/* Scroll-linked (same range as LINKED_QUERY in SkillsIndex): rows are tall
+   enough to give each group its moment. Not without JavaScript or a live
+   scene, where the extra height would be empty. */
+@media (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  html.js .skills-layout:not([data-still]) .skill-row {
+    align-content: start;
+    min-height: 30svh;
+  }
+
+  .skill-row dt {
+    transition: color var(--dur-base) var(--ease-out);
+  }
+
+  .skills-list[data-linked] .skill-row:not([data-active]) dt {
+    color: var(--color-graphite);
+  }
+}
+
+@media (min-width: 1024px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  html.js .skills-layout:not([data-still]) .skill-row {
+    min-height: 38svh;
+    padding-block: 2.25rem;
+  }
+
+  html.js .skills-layout:not([data-still]) .skill-row dt {
+    font-size: 1.625rem;
+    letter-spacing: -0.035em;
+  }
+
+  /* Room for the longest result, so choosing a project moves nothing. */
+  .skill-trace {
+    min-height: 32rem;
+    padding: 2.25rem 0 0 2.375rem;
+  }
+
+  html.js .skills-layout:not([data-still]) .skill-trace h3 {
+    font-size: 1.625rem;
+    letter-spacing: -0.035em;
+  }
+
+  html.js .skills-layout:not([data-still]) .skill-items {
+    font-size: 1.125rem;
+    line-height: 1.75;
+  }
+}
+
+@media (max-width: 1023px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  html.js .skills-layout:not([data-still]) .skills-dock {
+    position: sticky;
+    top: 0;
+    z-index: 2;
+    padding-block-start: 2.5rem;
+    background: var(--color-paper);
+    box-shadow: 0 0 0 100vmax var(--color-paper);
+    clip-path: inset(0 -100vmax -1.5rem);
+  }
+
+  html.js .skills-layout:not([data-still]) .skills-dock::after {
+    position: absolute;
+    inset: 100% 0 auto;
+    height: 1.5rem;
+    background: linear-gradient(var(--color-paper), transparent);
+    content: "";
+    pointer-events: none;
+  }
+
+  html.js .skills-layout:not([data-still]) .keyboard-stage {
+    height: 38svh;
+  }
+}
+
+@media (max-width: 1023px) {
+  .skills-readout {
+    display: none;
+  }
+
+  .skill-inline {
+    margin-block-start: 0.875rem;
+  }
+
+  .skill-inline .skill-evidence {
+    display: flex;
+    flex-wrap: wrap;
+    column-gap: 1.25rem;
+  }
+
+  .skill-button[data-open] {
+    color: var(--color-ink);
+    background-size: 100% 1px;
+  }
+}
+
+@media (pointer: coarse) {
+  .skill-items {
+    gap: 0;
+  }
+
+  .skill-items li {
+    display: flex;
+    align-items: center;
+    min-height: 2.75rem;
+  }
+
+  .skill-button::after {
+    inset: -0.625rem -0.375rem;
+  }
+
+  .skill-evidence .text-link {
+    min-height: 2.75rem;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .skill-button:hover {
+    color: var(--color-ink);
+  }
+
+  .trace-button:hover {
+    border-color: var(--color-ink);
+  }
+}
+
+@media (min-width: 768px) {
+  .skill-row {
+    grid-template-columns: minmax(13rem, 0.85fr) minmax(0, 1.6fr);
+    align-items: baseline;
+    gap: 2rem;
+  }
+}
+
+@media (max-width: 767px) {
+  .skill-row dd {
+    padding-inline-start: 2.5rem;
+  }
+}

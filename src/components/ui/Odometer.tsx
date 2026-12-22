@@ -10,7 +10,7 @@ const isDigit = (char: string) => char >= "0" && char <= "9";
 
 /**
  * Rolling-digit figure. Every digit column is a CSS-generated 0–9 drum
- * (see "Odometer" in globals.css) that already rests on its final digit,
+ * (see "Odometer" in src/app/styles) that already rests on its final digit,
  * so the number reads correctly without JavaScript, motion, or hydration.
  * The roll plays only when an ancestor reveal flips `data-revealed` or
  * `data-revealing`. The face is drawn entirely with generated content, so

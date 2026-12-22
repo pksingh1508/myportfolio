@@ -1,0 +1,514 @@
+/* ---- Case study -------------------------------------------------------------- */
+
+.project-shell {
+  max-width: 72rem;
+}
+
+.breadcrumbs ol {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.25rem 0.5rem;
+  margin: 0;
+  padding: 0;
+  color: var(--color-muted);
+  font-size: 0.875rem;
+  list-style: none;
+}
+
+.breadcrumbs li + li::before {
+  margin-inline-end: 0.5rem;
+  color: var(--color-line-strong);
+  content: "/";
+}
+
+.breadcrumbs a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  text-decoration: none;
+  transition: color var(--dur-fast) var(--ease-out);
+}
+
+.breadcrumbs [aria-current="page"] {
+  color: var(--color-ink);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .breadcrumbs a:hover {
+    color: var(--color-ink);
+  }
+}
+
+.project-hero {
+  display: grid;
+  justify-items: start;
+  gap: 1.5rem;
+  padding-block: clamp(2rem, 6vw, 4.5rem) clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.project-hero h1 {
+  max-width: 12ch;
+  font-size: clamp(3.25rem, 1.8rem + 6.2vw, 7.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.058em;
+}
+
+.project-hero .lede {
+  max-width: 40ch;
+  color: var(--color-muted);
+}
+
+.project-facts {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+  width: 100%;
+  margin: 1rem 0 0;
+  border-block: 1px solid var(--color-line);
+}
+
+.project-facts > div {
+  padding-block: 1.25rem;
+}
+
+.project-facts > div + div {
+  padding-inline-start: 1.5rem;
+  border-inline-start: 1px solid var(--color-line);
+}
+
+.project-facts dt {
+  color: var(--color-graphite);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.project-facts dd {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  margin: 0.375rem 0 0;
+  font-size: 1rem;
+  font-weight: 500;
+  letter-spacing: -0.015em;
+}
+
+.status-dot {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 3px var(--tint-ring);
+}
+
+.project-hero .btn-row {
+  margin-block-start: 0.5rem;
+}
+
+@media (max-width: 599px) {
+  .project-facts > div + div {
+    padding-inline-start: 0;
+    border-inline-start: 0;
+    border-top: 1px solid var(--color-line);
+  }
+}
+
+/* Case-study media sits in the same browser frame as the homepage cards. */
+.project-media {
+  display: grid;
+  gap: 2rem;
+}
+
+.project-media figure {
+  margin: 0;
+  overflow: hidden;
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-lg);
+}
+
+.project-media .art-window-bar {
+  height: 34px;
+  gap: 8px;
+  padding-inline: 16px;
+}
+
+.project-media .art-window-bar i {
+  width: 10px;
+  height: 10px;
+}
+
+.project-media img,
+.project-media video {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* The lead shot leans back until it has scrolled into full view. Browsers
+   without scroll timelines show it upright. */
+.project-media {
+  perspective: 1500px;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .project-media > :first-child {
+      animation: shot-stand linear both;
+      animation-timeline: view();
+      animation-range: entry 0% cover 48%;
+      transform-origin: 50% 0;
+    }
+  }
+}
+
+@keyframes shot-stand {
+  from {
+    transform: rotateX(22deg) scale(0.94);
+  }
+}
+
+/* Case-study sections share one grid: a fixed label column and a content
+   column, so every heading and every list lines up across Contribution,
+   Outcome, and Stack regardless of heading length or item count. */
+.case-section {
+  display: grid;
+  gap: 1.75rem;
+  padding-block: clamp(3rem, 7vw, 5.5rem);
+  border-top: 1px solid var(--color-line);
+}
+
+/* The framed media already separates the hero from the first section. */
+.project-media + .case-section {
+  margin-block-start: clamp(1.5rem, 4vw, 3rem);
+  border-top: 0;
+}
+
+.case-section-head {
+  display: grid;
+  align-content: start;
+  gap: 0.625rem;
+}
+
+.case-section-head :is(h2, h3) {
+  font-size: clamp(2rem, 1.5rem + 1.6vw, 2.75rem);
+  line-height: 1;
+  letter-spacing: -0.045em;
+}
+
+.case-section-meta {
+  color: var(--color-graphite);
+  font-size: 0.875rem;
+  font-weight: 500;
+  font-variant-numeric: tabular-nums;
+}
+
+.case-prose p {
+  max-width: 60ch;
+  color: var(--color-muted);
+  font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  line-height: 1.6;
+  letter-spacing: -0.018em;
+}
+
+.case-index {
+  flex: 0 0 auto;
+  color: var(--color-graphite);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 900px) {
+  .case-section {
+    grid-template-columns: minmax(13rem, 0.34fr) minmax(0, 1fr);
+    align-items: start;
+    gap: clamp(2.5rem, 5vw, 5rem);
+  }
+}
+
+/* Contribution: numbered editorial rows divided by hairlines. */
+.contribution-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.contribution-list li {
+  display: grid;
+  grid-template-columns: 2.75rem minmax(0, 1fr);
+  gap: 0.75rem;
+  padding-block: 1.375rem;
+}
+
+.contribution-list li:first-child {
+  padding-block-start: 0.25rem;
+}
+
+.contribution-list li:last-child {
+  padding-block-end: 0;
+}
+
+.contribution-list li + li {
+  border-top: 1px solid var(--color-line);
+}
+
+/* Optically align the index with the first line of its sentence. */
+.contribution-list .case-index {
+  padding-block-start: 0.5em;
+}
+
+.contribution-list p {
+  max-width: 60ch;
+  font-size: clamp(1.0625rem, 1rem + 0.35vw, 1.25rem);
+  line-height: 1.55;
+  letter-spacing: -0.018em;
+}
+
+.outcome-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.75rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.outcome-grid,
+.project-nav ul {
+  perspective: 1200px;
+}
+
+@media (min-width: 640px) {
+  .outcome-grid {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+
+/* Outcome: stat cards with the number on top and its meaning below. */
+.outcome-card {
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 1.75rem;
+  min-height: 9rem;
+  padding: 1.375rem 1.375rem 1.25rem;
+  border: 1px solid var(--color-line);
+  border-radius: 20px;
+  background: linear-gradient(180deg, var(--color-raised) 0%, var(--color-surface) 100%);
+  box-shadow: var(--shadow-xs), inset 0 1px 0 var(--edge-light);
+}
+
+.outcome-value {
+  font-size: clamp(2rem, 1.6rem + 1.2vw, 2.75rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+
+.outcome-label {
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  line-height: 1.45;
+}
+
+/* Stack: a row of keys (see .tag-list in experience.css), at reading size. */
+.stack-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.875rem 0.625rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stack-grid li {
+  height: 2.75rem;
+  padding-inline: 1.125rem;
+  border-radius: 11px;
+  font-size: 1rem;
+  letter-spacing: -0.015em;
+}
+
+@media (max-width: 639px) {
+  .contribution-list li {
+    grid-template-columns: 2rem minmax(0, 1fr);
+  }
+
+  .outcome-card {
+    min-height: 8rem;
+    padding: 1.125rem;
+  }
+}
+
+/* Items rise in once their section arrives; the head leads. */
+@media (prefers-reduced-motion: no-preference) {
+  html.js:not([data-hydrated="fallback"]) .case-section:not([data-revealing]) .case-section-head,
+  html.js:not([data-hydrated="fallback"]) .case-section:not([data-revealing]) li {
+    opacity: 0;
+  }
+
+  .case-section[data-revealing] .case-section-head {
+    animation: reveal-rise 900ms var(--ease-out-expo) backwards;
+  }
+
+  .case-section[data-revealing] li {
+    animation: reveal-rise 900ms var(--ease-out-expo) backwards;
+    animation-delay: calc(140ms + var(--case-index, 0) * 70ms);
+  }
+}
+
+/* Case-study contact band: a compact version of the homepage finale. */
+.project-cta {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: 1.75rem;
+  overflow: hidden;
+  margin-block-start: clamp(2rem, 5vw, 3rem);
+  padding: clamp(2.5rem, 6vw, 4.5rem) clamp(1.5rem, 5vw, 4rem);
+  border-radius: var(--radius-xl);
+  background: var(--color-night);
+  box-shadow: var(--shadow-lg);
+  color: var(--color-white);
+}
+
+.project-cta::before,
+.project-cta::after {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  content: "";
+  pointer-events: none;
+}
+
+.project-cta::before {
+  background: radial-gradient(60% 90% at 100% 0%, rgb(255 255 255 / 0.1), transparent 70%);
+}
+
+/* The same dot grid as the homepage finale, fading in from the lit corner. */
+.project-cta::after {
+  background-image: radial-gradient(circle, rgb(255 255 255 / 0.09) 1px, transparent 1.6px);
+  background-position: center;
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(85% 120% at 100% 0%, #000, transparent 75%);
+  mask-image: radial-gradient(85% 120% at 100% 0%, #000, transparent 75%);
+}
+
+.project-cta h2 {
+  max-width: 18ch;
+  font-size: clamp(2rem, 1.3rem + 2.6vw, 3.5rem);
+}
+
+@media (min-width: 768px) {
+  .project-cta {
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+  }
+}
+
+/* Adjacent projects as two quiet cards. */
+.project-nav {
+  padding-block-start: clamp(2rem, 5vw, 3rem);
+}
+
+.project-nav ul {
+  display: grid;
+  gap: 1rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.project-nav-card {
+  display: grid;
+  gap: 0.5rem;
+  align-content: start;
+  height: 100%;
+  overflow: hidden;
+  padding: 1.5rem 1.75rem;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-lg);
+  background: var(--color-raised);
+  box-shadow: var(--shadow-xs);
+  text-decoration: none;
+  transition:
+    border-color var(--dur-base) var(--ease-out),
+    box-shadow var(--dur-slow) var(--ease-out),
+    rotate 500ms var(--ease-out),
+    transform var(--dur-slow) var(--ease-out);
+}
+
+.project-nav-label {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  color: var(--color-graphite);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+/* The neighbour's own first screen, rising from the bottom edge. */
+.project-nav-shot {
+  width: 100%;
+  height: auto;
+  aspect-ratio: 16 / 9;
+  margin: 1.25rem 0 -4.5rem;
+  border: 1px solid var(--color-line);
+  border-radius: 12px;
+  box-shadow: var(--shadow-md);
+  object-fit: cover;
+  object-position: top;
+  transition: transform 700ms var(--ease-out);
+}
+
+/* An app without screenshots shows its icon on the same plate. */
+.project-nav-plate {
+  display: grid;
+  place-items: center;
+  padding-block-end: 4.5rem;
+  background: var(--color-night-raised);
+}
+
+.project-nav-plate img {
+  width: 5.5rem;
+  height: auto;
+  border-radius: 22%;
+}
+
+.project-nav-title {
+  font-size: clamp(1.25rem, 1.05rem + 0.8vw, 1.75rem);
+  font-weight: 600;
+  line-height: 1.15;
+  letter-spacing: -0.035em;
+}
+
+.project-nav li[data-dir="next"] .project-nav-card {
+  justify-items: end;
+  text-align: right;
+}
+
+@media (min-width: 640px) {
+  .project-nav ul {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .project-nav li[data-dir="next"]:only-child {
+    grid-column: 2;
+  }
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .project-nav-card:hover {
+    border-color: var(--color-line-strong);
+    box-shadow: var(--shadow-lg);
+    transform: translateY(-3px);
+  }
+
+  .project-nav-card:hover .project-nav-shot {
+    transform: translateY(-1rem);
+  }
+}

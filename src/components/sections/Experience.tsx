@@ -3,10 +3,14 @@ import Container from "../layout/Container";
 import DecodeText from "../motion/DecodeText";
 import Reveal from "../motion/Reveal";
 import TimelineProgress from "../motion/TimelineProgress";
-import Figures from "../ui/Figures";
+import Figures, { firstFigure } from "../ui/Figures";
+import Odometer from "../ui/Odometer";
 import SmartLink from "../ui/SmartLink";
 
-/** Chronological experience timeline. Server Component. */
+/**
+ * Chronological experience timeline. Each point is a card that lies back until
+ * the arrow on the path (TimelineProgress) reaches it. Server Component.
+ */
 export default function Experience() {
   return (
     <section id="experience" aria-labelledby="experience-heading">
@@ -37,12 +41,25 @@ export default function Experience() {
                       <span>{job.workplace}</span>
                     </p>
                     <ul className="timeline-points">
-                      {job.highlights.map((highlight) => (
+                      {job.highlights.map((highlight) => {
+                        const figure = firstFigure(highlight);
+                        return (
                         <li key={highlight}>
                           <span className="timeline-node" aria-hidden="true" />
-                          <Figures text={highlight} />
+                          <div className="timeline-card" data-tilt="">
+                            {figure ? (
+                              // Said again in the sentence beside it.
+                              <span className="timeline-figure" aria-hidden="true">
+                                <Odometer value={figure} />
+                              </span>
+                            ) : null}
+                            <p>
+                              <Figures text={highlight} />
+                            </p>
+                          </div>
                         </li>
-                      ))}
+                        );
+                      })}
                     </ul>
                     <ul className="tag-list" aria-label={`${job.company} stack`}>
                       {job.techStack.map((technology) => (

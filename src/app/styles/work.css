@@ -1,0 +1,948 @@
+/* ---- Selected work: dark chapter ------------------------------------------ */
+
+.night {
+  position: relative;
+  overflow: clip;
+  padding-block: clamp(5rem, 9vw, 8rem) clamp(3rem, 5vw, 4rem);
+  color: var(--color-white);
+}
+
+/* The background is its own layer, so the companion fits between it and the
+   text (see "Companion"). */
+.night-bg {
+  position: absolute;
+  inset: 0;
+  z-index: -2;
+  background: var(--color-night);
+  pointer-events: none;
+}
+
+.night-bg::before,
+.night-bg::after {
+  position: absolute;
+  inset: 0 0 auto;
+  content: "";
+  pointer-events: none;
+}
+
+.night-bg::before {
+  height: min(60rem, 120vh);
+  background: radial-gradient(60% 55% at 50% 0%, rgb(255 255 255 / 0.075), transparent 70%);
+}
+
+.night-bg::after {
+  height: min(44rem, 90vh);
+  background-image:
+    linear-gradient(to right, rgb(255 255 255 / 0.04) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(255 255 255 / 0.04) 1px, transparent 1px);
+  background-position: center top;
+  background-size: 80px 80px;
+  -webkit-mask-image: radial-gradient(70% 90% at 50% 0%, #000 0%, transparent 75%);
+  mask-image: radial-gradient(70% 90% at 50% 0%, #000 0%, transparent 75%);
+}
+
+.night .eyebrow {
+  color: var(--color-fog);
+}
+
+.work-shell {
+  position: relative;
+  z-index: 1;
+}
+
+.work-heading-grid {
+  display: grid;
+  gap: 1.5rem;
+  padding-block-end: clamp(2.5rem, 5vw, 4rem);
+  border-bottom: 1px solid var(--color-night-line);
+}
+
+.work-heading-grid h2 {
+  font-size: clamp(3rem, 1.9rem + 4.6vw, 6rem);
+}
+
+.work-intro {
+  max-width: 30ch;
+  color: var(--color-fog);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+/* Selected work. Each project is one dark card: copy on the left, the product
+   in a browser frame on the right. This plain list is the fallback; "The
+   reel" below turns the same markup into a film strip. */
+.work-reel {
+  width: var(--shell);
+  margin-inline: auto;
+}
+
+.reel-slots {
+  display: grid;
+  gap: clamp(1.25rem, 3vw, 2rem);
+  margin-block-start: clamp(2.5rem, 5vw, 4rem);
+}
+
+.reel-canvas,
+.reel-nav {
+  display: none;
+}
+
+.stack-slot {
+  min-width: 0;
+}
+
+.stack-card {
+  position: relative;
+  isolation: isolate;
+  display: grid;
+  gap: clamp(1.25rem, 2.5vw, 1.75rem);
+  padding: clamp(0.875rem, 2vw, 1.75rem);
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 28px;
+  background: linear-gradient(180deg, #151515 0%, #0b0b0b 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.16),
+    0 -30px 60px -30px rgb(0 0 0 / 0.95),
+    0 40px 80px -40px rgb(0 0 0 / 0.9);
+}
+
+.stack-copy {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1.125rem;
+  min-width: 0;
+  padding: clamp(0.25rem, 1vw, 1rem);
+}
+
+.stack-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  color: var(--color-fog);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.stack-num {
+  color: var(--color-graphite);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+}
+
+.stack-category {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid rgb(255 255 255 / 0.14);
+  border-radius: 6px;
+  color: var(--color-mist);
+}
+
+.stack-category ~ span:not(.stack-category)::before {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin-inline-end: 0.75rem;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+  vertical-align: middle;
+  opacity: 0.7;
+}
+
+.stack-meta .stack-category + span::before {
+  display: none;
+}
+
+.stack-copy h3 {
+  max-width: 16ch;
+  font-size: clamp(1.875rem, 1.3rem + 1.7vw, 2.75rem);
+  line-height: 1.02;
+  letter-spacing: -0.045em;
+}
+
+.stack-summary {
+  max-width: 44ch;
+  color: var(--color-fog);
+  font-size: 1rem;
+  line-height: 1.6;
+}
+
+.stack-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stack-metrics li {
+  display: grid;
+  gap: 0.25rem;
+  max-width: 11rem;
+}
+
+.stack-metrics li + li {
+  padding-inline-start: 2rem;
+  border-inline-start: 1px solid var(--color-night-line);
+}
+
+.stack-metrics strong {
+  color: var(--color-white);
+  font-size: clamp(1.5rem, 1.25rem + 0.8vw, 2rem);
+  font-weight: 600;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.stack-metrics span {
+  color: var(--color-fog);
+  font-size: 0.8125rem;
+  line-height: 1.4;
+}
+
+.stack-tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.stack-tags li {
+  padding: 0.375rem 0.75rem;
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: 8px;
+  background: rgb(255 255 255 / 0.05);
+  color: var(--color-mist);
+  font-size: 0.8125rem;
+  line-height: 1.3;
+}
+
+.stack-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-block-start: 0.375rem;
+}
+
+/* The case-study button's hit area stretches over the whole card, so the
+   frame and copy open the project too while the page keeps one tab stop. */
+.stack-card .stack-cta {
+  position: static;
+}
+
+.stack-cta::after {
+  position: absolute;
+  inset: 0;
+  z-index: 2;
+  border-radius: 28px;
+  content: "";
+}
+
+.stack-card .stack-cta:active {
+  transform: none;
+}
+
+.stack-live {
+  position: relative;
+  z-index: 4;
+  color: var(--color-mist);
+}
+
+/* The card's frame slot (DeckShot) and the end of the project-modal morph.
+   While the modal holds the shot, the slot keeps its size and shows the
+   faint outline of the frame that lifted out of it. */
+.deck-shot {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-radius: 18px;
+}
+
+.deck-shot > .stack-frame {
+  flex: 1 1 auto;
+}
+
+.deck-shot[data-lifted] {
+  background: rgb(255 255 255 / 0.02);
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.08);
+}
+
+.deck-shot[data-lifted] > * {
+  visibility: hidden;
+}
+
+/* Browser frame: real screenshot or app identity on a dot-grid stage. */
+.stack-frame {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  border: 1px solid rgb(255 255 255 / 0.1);
+  border-radius: 18px;
+  background: #0a0a0a;
+}
+
+.stack-bar {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  gap: 6px;
+  height: 2.25rem;
+  padding-inline: 0.875rem;
+  border-bottom: 1px solid rgb(255 255 255 / 0.07);
+}
+
+.stack-bar i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.16);
+}
+
+.stack-bar span {
+  min-width: 0;
+  margin-inline: auto;
+  overflow: hidden;
+  padding: 0.1875rem 0.875rem;
+  border-radius: 6px;
+  background: rgb(255 255 255 / 0.05);
+  color: var(--color-fog);
+  font-size: 0.75rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.stack-view {
+  position: relative;
+  flex: 1 1 auto;
+  overflow: hidden;
+  aspect-ratio: 16 / 10;
+  background:
+    radial-gradient(60% 70% at 50% 40%, rgb(255 255 255 / 0.09), transparent 70%),
+    radial-gradient(rgb(255 255 255 / 0.07) 1px, transparent 1.3px) 0 0 / 22px 22px;
+}
+
+/* A screenshot's stage holds its inline preview instead (shotPreview). */
+.stack-frame[data-kind="shot"] .stack-view {
+  background: #0a0a0a center top / cover no-repeat;
+}
+
+.stack-shot {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: top center;
+  transition: transform 800ms var(--ease-out);
+}
+
+.stack-plate {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  gap: 0.75rem;
+  height: 100%;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  color: var(--color-white);
+  font-weight: 600;
+  text-align: center;
+}
+
+.stack-plate-icon {
+  display: block;
+  width: clamp(4.5rem, 8vw, 7rem);
+  height: auto;
+  border: 1px solid var(--color-night-line);
+  border-radius: 22px;
+  filter: grayscale(1);
+  transition: transform 800ms var(--ease-out);
+}
+
+.stack-plate-title {
+  max-width: 16ch;
+  font-size: clamp(1.25rem, 1rem + 1.2vw, 1.875rem);
+  line-height: 1.1;
+  letter-spacing: -0.04em;
+}
+
+.stack-plate-tagline {
+  color: var(--color-fog);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .stack-card:hover .stack-shot,
+  .stack-card:hover .stack-plate-icon {
+    transform: scale(1.04);
+  }
+
+  .stack-card .stack-cta:hover {
+    transform: none;
+  }
+}
+
+@media (max-width: 1023px) {
+  .deck-shot {
+    order: -1;
+  }
+
+  /* Tall frames crop the sides: keep the logo and headline, not the middle. */
+  .stack-frame[data-fit="cover"] .stack-shot {
+    object-position: left top;
+  }
+}
+
+@media (max-width: 639px) {
+  .stack-card {
+    border-radius: 22px;
+  }
+
+  .stack-cta::after {
+    border-radius: 22px;
+  }
+
+  .stack-frame,
+  .deck-shot {
+    border-radius: 14px;
+  }
+
+  /* Meta and actions each hold one line, so the frame keeps the height. */
+  .stack-meta {
+    gap: 0.5rem;
+    font-size: 0.75rem;
+  }
+
+  .stack-meta .stack-category ~ span:not(.stack-category)::before {
+    margin-inline-end: 0.5rem;
+  }
+
+  .stack-actions {
+    column-gap: 1rem;
+  }
+
+  .stack-card .stack-cta {
+    gap: 0.625rem;
+    padding-inline: 1.125rem 0.4rem;
+    font-size: 0.875rem;
+  }
+
+  .stack-live {
+    gap: 0.375rem;
+    font-size: 0.875rem;
+  }
+
+  .stack-metrics li + li {
+    padding-inline-start: 1.25rem;
+  }
+
+  .stack-metrics {
+    gap: 1rem 1.25rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .stack-card {
+    grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+    min-height: 32rem;
+  }
+
+  .stack-view {
+    aspect-ratio: auto;
+  }
+}
+
+@media (max-width: 379px) {
+  .stack-num {
+    display: none;
+  }
+
+  .stack-category {
+    padding-inline: 0.5rem;
+  }
+}
+
+/* The modal frame shows the whole screenshot at its own ratio; an identity
+   plate gets a stage just tall enough for the icon and its lines. */
+.stack-frame[data-fit="intrinsic"] .stack-view {
+  aspect-ratio: var(--shot-ratio, 16 / 10);
+}
+
+.stack-frame[data-fit="intrinsic"][data-kind="plate"] .stack-view {
+  aspect-ratio: auto;
+  height: clamp(17rem, 30vw, 24rem);
+}
+
+/* The reel (WorkReel; same range as its REEL_QUERY). The stage pins while the
+   page scrolls through one step per project. All cards share the stage: the
+   current one shows its copy, and its frame lies over the strip's flat middle
+   panel. `.deck-shot` sets that panel's size and place for the canvas too. */
+@media (min-height: 600px) and (prefers-reduced-motion: no-preference) {
+  html.js:not([data-hydrated="fallback"]) {
+    .work-heading-grid {
+      border-bottom: 0;
+      padding-block-end: 0;
+    }
+
+    .work-reel {
+      --panel-w: min(45vw, 68svh, 48rem);
+      --panel-h: calc(var(--panel-w) * 0.6);
+      --panel-top: calc(var(--header-height) + clamp(1.25rem, 28svh - 10rem, 14rem));
+      --copy-w: max(var(--panel-w), 42rem);
+      --reel-gap: 10;
+      --reel-flare: 0.95;
+      width: auto;
+      height: calc(100svh + (var(--count) - 1) * 56svh);
+    }
+
+    .reel-stage {
+      position: sticky;
+      top: 0;
+      height: 100svh;
+      overflow: clip;
+    }
+
+    .reel-canvas {
+      position: absolute;
+      inset: 0;
+      display: block;
+      cursor: grab;
+      touch-action: pan-y;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .reel-canvas[data-dragging] {
+      cursor: grabbing;
+    }
+
+    .reel-canvas canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+    }
+
+    .reel-slots {
+      position: absolute;
+      inset: 0;
+      display: block;
+      margin: 0;
+      pointer-events: none;
+    }
+
+    .stack-slot,
+    .stack-card {
+      position: absolute;
+      inset: 0;
+    }
+
+    .stack-card {
+      display: block;
+      height: auto;
+      min-height: 0;
+      padding: 0;
+      border: 0;
+      border-radius: 0;
+      background: none;
+      box-shadow: none;
+    }
+
+    .stack-card .art-glare,
+    .stack-card .stack-bar,
+    .stack-card .stack-plate-title,
+    .stack-card .stack-plate-tagline,
+    .stack-card .stack-num,
+    .stack-metrics + .stack-tags,
+    .stack-cta::after {
+      display: none;
+    }
+
+    .deck-shot {
+      position: absolute;
+      top: var(--panel-top);
+      left: calc(50% - var(--panel-w) / 2);
+      width: var(--panel-w);
+      height: var(--panel-h);
+      border-radius: 0;
+      opacity: 0;
+    }
+
+    .stack-slot[data-active] .deck-shot {
+      opacity: 1;
+    }
+
+    /* The canvas shows the same picture in the same place meanwhile. */
+    .work-reel[data-moving] .deck-shot {
+      opacity: 0;
+    }
+
+    .work-reel:not([data-strip]) .deck-shot {
+      transition: opacity 320ms var(--ease-out);
+    }
+
+    .deck-shot[data-lifted] {
+      background: none;
+      box-shadow: none;
+    }
+
+    .stack-card .stack-frame {
+      border: 0;
+      border-radius: 0;
+    }
+
+    .stack-card .stack-view {
+      aspect-ratio: auto;
+    }
+
+    .stack-card .stack-shot,
+    .stack-card .stack-plate-icon {
+      transform: none;
+    }
+
+    .stack-card .stack-frame[data-kind="plate"] .stack-view {
+      background: linear-gradient(#222222, #111111);
+    }
+
+    .stack-card .stack-plate {
+      padding: 0;
+    }
+
+    .stack-card .stack-plate-icon {
+      width: calc(var(--panel-h) * 0.42);
+      border: 0;
+      border-radius: calc(var(--panel-h) * 0.095);
+    }
+
+    .stack-copy {
+      position: absolute;
+      top: calc(var(--panel-top) + var(--panel-h) + clamp(1.25rem, 4svh, 2.5rem));
+      left: calc(50% - var(--copy-w) / 2);
+      display: grid;
+      grid-template:
+        "meta meta" 2.75rem
+        "title summary" auto
+        "actions proof" auto / minmax(0, 1.1fr) minmax(0, 1fr);
+      align-items: start;
+      gap: clamp(0.5rem, 1.9svh, 1.375rem) 1.75rem;
+      width: var(--copy-w);
+      padding: 0;
+      opacity: 0;
+      transform: translate3d(0, 10px, 0);
+      transition:
+        opacity 110ms var(--ease-out),
+        transform 0ms 110ms;
+    }
+
+    .stack-slot[data-active] .stack-copy {
+      opacity: 1;
+      pointer-events: auto;
+      transform: none;
+      transition:
+        opacity 420ms 110ms var(--ease-out),
+        transform 420ms 110ms var(--ease-out);
+    }
+
+    .stack-meta {
+      grid-area: meta;
+      align-self: center;
+      padding-inline-end: 11rem;
+    }
+
+    .stack-copy h3 {
+      grid-area: title;
+    }
+
+    .stack-summary {
+      grid-area: summary;
+    }
+
+    .stack-metrics,
+    .stack-tags {
+      grid-area: proof;
+      align-self: center;
+    }
+
+    .stack-metrics {
+      flex-wrap: nowrap;
+    }
+
+    .stack-actions {
+      grid-area: actions;
+      align-self: center;
+      column-gap: 1rem;
+      margin: 0;
+    }
+
+    /* On the meta line, at the right end of the copy. */
+    .reel-nav {
+      position: absolute;
+      top: calc(var(--panel-top) + var(--panel-h) + clamp(1.25rem, 4svh, 2.5rem));
+      right: calc(50% - var(--copy-w) / 2);
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+    }
+  }
+
+  @media (max-width: 1023px) {
+    html.js:not([data-hydrated="fallback"]) {
+      .work-reel {
+        --panel-w: min(75vw, 48svh, 34rem);
+        --panel-h: calc(var(--panel-w) * 0.7);
+        --panel-top: calc(var(--header-height) + clamp(1rem, 30svh - 11.5rem, 12rem));
+        --copy-w: min(100vw - 2.5rem, 34rem);
+        --reel-gap: 8;
+        --reel-flare: 0.5;
+      }
+
+      .stack-copy {
+        display: flex;
+        align-items: flex-start;
+        gap: clamp(0.625rem, 1.7svh, 1rem);
+      }
+
+      .stack-meta {
+        align-self: stretch;
+        min-height: 2.75rem;
+        padding-inline-end: 9.5rem;
+      }
+
+      /* The status wraps onto its own line here, so it needs no separator. */
+      .stack-meta .tnum + span::before {
+        display: none;
+      }
+
+      .stack-metrics,
+      .stack-tags,
+      .stack-actions {
+        align-self: auto;
+      }
+
+      .stack-summary {
+        display: -webkit-box;
+        overflow: hidden;
+        -webkit-box-orient: vertical;
+        -webkit-line-clamp: 3;
+        line-clamp: 3;
+      }
+    }
+  }
+
+  @media (max-height: 759px) {
+    html.js:not([data-hydrated="fallback"]) .work-reel :is(.stack-metrics, .stack-tags) {
+      display: none;
+    }
+  }
+}
+
+.reel-step {
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid rgb(255 255 255 / 0.16);
+  border-radius: 50%;
+  background: rgb(255 255 255 / 0.04);
+  color: var(--color-white);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    border-color var(--dur-fast) var(--ease-out),
+    color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out);
+}
+
+.reel-step:active:not(:disabled) {
+  transform: scale(0.94);
+}
+
+.reel-step:disabled {
+  color: var(--color-graphite);
+  cursor: default;
+}
+
+.reel-count {
+  min-width: 3rem;
+  color: var(--color-fog);
+  font-size: 0.8125rem;
+  font-weight: 500;
+  text-align: center;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .reel-step:hover:not(:disabled) {
+    border-color: rgb(255 255 255 / 0.4);
+    background: rgb(255 255 255 / 0.1);
+  }
+}
+
+/* Case-study cover art (ProjectArtwork): a dark raised card holding the
+   product in a browser frame. */
+.project-art {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  overflow: hidden;
+  padding: clamp(1.25rem, 2.4vw, 2rem);
+  border: 1px solid rgb(255 255 255 / 0.08);
+  border-radius: var(--radius-lg);
+  background: linear-gradient(180deg, #181818 0%, #0e0e0e 100%);
+  box-shadow:
+    inset 0 1px 0 rgb(255 255 255 / 0.06),
+    0 32px 64px -24px rgb(0 0 0 / 0.9);
+  color: var(--color-fog);
+}
+
+.project-art::before {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: radial-gradient(70% 60% at 50% 0%, rgb(255 255 255 / 0.1), transparent 72%);
+  content: "";
+}
+
+.art-top,
+.art-bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  min-height: 1.25rem;
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.art-bottom {
+  padding-inline-end: 3.5rem;
+}
+
+.art-object {
+  position: relative;
+  display: grid;
+  place-items: center;
+}
+
+.art-window {
+  width: 100%;
+  overflow: hidden;
+  border-radius: 12px;
+  background: var(--color-white);
+  box-shadow:
+    0 0 0 1px rgb(255 255 255 / 0.12),
+    0 2px 4px rgb(0 0 0 / 0.4),
+    0 28px 56px -16px rgb(0 0 0 / 0.8);
+  transition: transform 700ms var(--ease-out);
+}
+
+.art-window-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 26px;
+  padding-inline: 12px;
+  border-bottom: 1px solid #e8e8e8;
+  background: #f5f5f5;
+}
+
+.art-window-bar i {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: #d4d4d4;
+}
+
+.art-window-view img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+/* Title plate for projects that have no screenshot yet. */
+.art-plate {
+  display: grid;
+  place-items: center;
+  width: 100%;
+  aspect-ratio: 16 / 10;
+  border: 1px solid var(--color-night-line);
+  border-radius: 12px;
+  background: var(--color-night-surface);
+  color: var(--color-white);
+  font-size: clamp(1.5rem, 1rem + 2vw, 2.5rem);
+  font-weight: 600;
+  letter-spacing: -0.045em;
+}
+
+/* App identity artwork: real icons, without simulated product screens. */
+.art-app-plate {
+  align-content: center;
+  gap: 0.75rem;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
+  text-align: center;
+}
+
+.art-app-icon {
+  display: block;
+  width: clamp(5rem, 10vw, 8rem);
+  height: auto;
+  border: 1px solid var(--color-night-line);
+  border-radius: 24px;
+  filter: grayscale(1);
+}
+
+.art-app-title {
+  max-width: 16ch;
+  font-size: clamp(1.25rem, 1rem + 1.5vw, 2rem);
+  line-height: 1.1;
+}
+
+.art-app-tagline {
+  color: var(--color-fog);
+  font-size: 0.875rem;
+  font-weight: 400;
+  line-height: 1.5;
+  letter-spacing: 0;
+}
+
+.work-stage-footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  padding-block-start: 2rem;
+  color: var(--color-fog);
+  font-size: 0.8125rem;
+}
+
+.work-stage-footer .text-link {
+  color: var(--color-mist);
+  font-size: 0.875rem;
+}
+
+@media (max-width: 767px) {
+  .work-stage-footer > p {
+    display: none;
+  }
+
+  .art-window-bar {
+    height: 20px;
+    gap: 5px;
+    padding-inline: 10px;
+  }
+
+  .art-window-bar i {
+    width: 6px;
+    height: 6px;
+  }
+}

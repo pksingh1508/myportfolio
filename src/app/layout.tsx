@@ -4,6 +4,7 @@ import { site } from "../constant/data";
 import { THEME_COLORS, themeScript } from "../lib/theme";
 import SiteFooter from "../components/layout/SiteFooter";
 import MagneticButtons from "../components/motion/MagneticButtons";
+import TiltCards from "../components/motion/TiltCards";
 import SiteHeader from "../components/layout/SiteHeader";
 import "./globals.css";
 import { Analytics } from "@vercel/analytics/next";
@@ -58,7 +59,7 @@ export const viewport: Viewport = {
  * Progressive-enhancement flags, set before first paint so the fixed header
  * and disclosure menu never flash through their no-JS static states when
  * JavaScript is available. Without JavaScript this never runs and the static
- * fallbacks in globals.css apply instead. If the app has not hydrated four
+ * fallbacks in src/app/styles apply instead. If the app has not hydrated four
  * seconds later (for example a failed bundle), `data-hydrated="fallback"`
  * releases every pre-reveal pose so content can never stay hidden.
  */
@@ -84,6 +85,7 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
         <SiteFooter />
         {modal}
         <MagneticButtons />
+        <TiltCards />
         <Analytics />
       </body>
     </html>

@@ -1,0 +1,72 @@
+/* ---- Pointer light (PointerSpot) ---------------------------------------------- */
+
+/* Dark contact panels: the dots near a moving pointer light up inside a
+   soft halo, after a cursor-reactive dot-matrix reference. The lit grid
+   matches the panel's base grid (same tile, same origin). */
+.panel-spot {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 600ms var(--ease-out);
+}
+
+.panel-spot[data-active] {
+  opacity: 1;
+}
+
+.panel-spot::before,
+.panel-spot::after {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  content: "";
+}
+
+.panel-spot::before {
+  background: radial-gradient(520px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.07), transparent 65%);
+}
+
+.panel-spot::after {
+  background-image: radial-gradient(circle, rgb(255 255 255 / 0.62) 1px, transparent 1.6px);
+  background-position: center;
+  background-size: 22px 22px;
+  -webkit-mask-image: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), #000, rgb(0 0 0 / 0.3) 45%, transparent 72%);
+  mask-image: radial-gradient(240px circle at var(--mx, 50%) var(--my, 0%), #000, rgb(0 0 0 / 0.3) 45%, transparent 72%);
+}
+
+/* Project cards: a glare across the dark card surface and an edge that
+   catches the light. Both sit beneath the browser frame, so the light never
+   washes over the screenshot itself. */
+.art-glare {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: radial-gradient(420px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.08), transparent 70%);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 500ms var(--ease-out);
+}
+
+.art-glare::after {
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: radial-gradient(260px circle at var(--mx, 50%) var(--my, 0%), rgb(255 255 255 / 0.42), transparent 70%);
+  content: "";
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+.art-glare[data-active] {
+  opacity: 1;
+}

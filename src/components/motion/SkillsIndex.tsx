@@ -24,7 +24,7 @@ type SkillsIndexProps = {
   readonly children: ReactNode;
 };
 
-/** Where scrolling raises the rows of keys. Same range as "Scroll-linked" in globals.css. */
+/** Where scrolling raises the rows of keys. Same range as "Scroll-linked" in src/app/styles. */
 const LINKED_QUERY = "(min-height: 600px) and (prefers-reduced-motion: no-preference)";
 /** The first row rises once the list has come this far up the viewport. */
 const OPEN_LINE = 0.6;

@@ -6,7 +6,7 @@ import SmartLink from "../ui/SmartLink";
 import NoBreak from "../ui/NoBreak";
 import MosaicStage from "../three/MosaicStage";
 
-/** Stagger slot for the CSS page-load entrance (see `.intro` in globals.css). */
+/** Stagger slot for the CSS page-load entrance (see `.intro` in src/app/styles). */
 const step = (index: number) => ({ "--i": index }) as CSSProperties;
 
 /** Width of the picture in each form of the display, in CSS pixels. */
