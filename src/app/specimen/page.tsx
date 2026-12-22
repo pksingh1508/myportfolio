@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Container from "../../components/layout/Container";
 import MotionSelfTest from "../../components/motion/MotionSelfTest";
-import StackLab from "../../components/three/StackLab";
+import KeyboardLab from "../../components/three/KeyboardLab";
 import { buildStackData } from "../../lib/stack-data";
 import Divider from "../../components/ui/Divider";
 
@@ -51,8 +51,8 @@ export default function SpecimenPage() {
 
       <Container>
         <section id="stack" aria-labelledby="stack-heading">
-          <h2 id="stack-heading">The Stack</h2>
-          <StackLab data={buildStackData()} />
+          <h2 id="stack-heading">The Keyboard</h2>
+          <KeyboardLab data={buildStackData()} />
         </section>
       </Container>
 

@@ -3,24 +3,24 @@
 import { useEffect, useRef } from "react";
 import type { StackData } from "../../lib/stack-data";
 import { useReducedMotionPreference } from "../../lib/use-reduced-motion";
-import { CLOSED, type StackState } from "./stack-layout";
-import type { StackFinish } from "./stack-palette";
-import { createStackView, type StackStats, type StackView } from "./stack-view";
+import { CLOSED, type KeyboardState } from "./keyboard-layout";
+import type { KeyboardFinish } from "./keyboard-palette";
+import { createKeyboardView, type KeyboardStats, type KeyboardView } from "./keyboard-view";
 
-type StackSceneProps = {
+type KeyboardSceneProps = {
   readonly data: StackData;
-  readonly state: StackState;
-  readonly finish: StackFinish;
-  readonly onRest?: (stats: StackStats) => void;
-  /** The closed stack is drawn and about to follow `state`. */
+  readonly state: KeyboardState;
+  readonly finish: KeyboardFinish;
+  readonly onRest?: (stats: KeyboardStats) => void;
+  /** The keyboard at rest is drawn and about to follow `state`. */
   readonly onReady?: () => void;
   readonly onFail?: () => void;
   readonly onHover?: (block: number | null) => void;
   readonly onPick?: (block: number | null) => void;
 };
 
-/** React's side of the stack: mounts the view and hands it new state. */
-export default function StackScene({
+/** React's side of the keyboard: mounts the view and hands it new state. */
+export default function KeyboardScene({
   data,
   state,
   finish,
@@ -29,9 +29,9 @@ export default function StackScene({
   onFail,
   onHover,
   onPick,
-}: StackSceneProps) {
+}: KeyboardSceneProps) {
   const host = useRef<HTMLDivElement>(null);
-  const view = useRef<StackView | null>(null);
+  const view = useRef<KeyboardView | null>(null);
   const reducedMotion = useReducedMotionPreference();
   // Read by the async setup, which can finish after the props have moved on.
   const latest = useRef({ state, finish, reducedMotion, onRest, onReady, onFail, onHover, onPick });
@@ -45,7 +45,7 @@ export default function StackScene({
     if (!element) return;
     let cancelled = false;
     const initial = { ...latest.current };
-    createStackView(element, {
+    createKeyboardView(element, {
       data,
       state: CLOSED,
       finish: initial.finish,
@@ -65,7 +65,7 @@ export default function StackScene({
         if (now.reducedMotion !== initial.reducedMotion) created.setReducedMotion(now.reducedMotion);
         if (now.finish !== initial.finish) created.setFinish(now.finish);
         now.onReady?.();
-        // Always starts shut, to match the still image it replaces.
+        // Always starts at rest, to match the still image it replaces.
         if (now.state !== CLOSED) created.setState(now.state);
       },
       () => {
@@ -83,5 +83,5 @@ export default function StackScene({
   useEffect(() => view.current?.setFinish(finish), [finish]);
   useEffect(() => view.current?.setState(state), [state]);
 
-  return <div ref={host} className="stack-scene" />;
+  return <div ref={host} className="keyboard-scene" />;
 }

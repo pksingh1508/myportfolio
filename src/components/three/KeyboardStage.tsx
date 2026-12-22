@@ -5,13 +5,13 @@ import Image from "next/image";
 import { useEffect, useRef, useState } from "react";
 import type { StackData } from "../../lib/stack-data";
 import { useColorMode } from "../../lib/use-color-mode";
-import type { StackState } from "./stack-layout";
+import type { KeyboardState } from "./keyboard-layout";
 
-const StackScene = dynamic(() => import("./StackScene"), { ssr: false });
+const KeyboardScene = dynamic(() => import("./KeyboardScene"), { ssr: false });
 
-type StackStageProps = {
+type KeyboardStageProps = {
   readonly data: StackData;
-  readonly state: StackState;
+  readonly state: KeyboardState;
   /** The still image is all there will be: Save-Data, no WebGL, or a crash. */
   readonly onStill: () => void;
   readonly onHover: (block: number | null) => void;
@@ -22,11 +22,11 @@ type StackStageProps = {
 const LOAD_AHEAD = "150% 0px";
 
 /**
- * The Stack's place on the page. It holds a still image of the closed stack
+ * The Keyboard's place on the page. It holds a still image of it at rest
  * from the server on, and swaps in the live scene once the section is near
  * and the browser is idle. The list beside it says everything it shows.
  */
-export default function StackStage({ data, state, onStill, onHover, onPick }: StackStageProps) {
+export default function KeyboardStage({ data, state, onStill, onHover, onPick }: KeyboardStageProps) {
   const ref = useRef<HTMLDivElement>(null);
   const mode = useColorMode();
   const [phase, setPhase] = useState<"still" | "loading" | "live">("still");
@@ -64,13 +64,13 @@ export default function StackStage({ data, state, onStill, onHover, onPick }: St
   }, [onStill]);
 
   return (
-    <div ref={ref} className="stack-stage" data-live={phase === "live" || undefined} aria-hidden="true">
+    <div ref={ref} className="keyboard-stage" data-live={phase === "live" || undefined} aria-hidden="true">
       {(["light", "dark"] as const).map((name) => (
         <Image
           key={name}
-          className="stack-poster"
+          className="keyboard-poster"
           data-for={name}
-          src={`/images/stack/closed-${name}.webp`}
+          src={`/images/keyboard/rest-${name}.webp`}
           width={1600}
           height={1000}
           sizes="(min-width: 1024px) 60rem, 36rem"
@@ -78,7 +78,7 @@ export default function StackStage({ data, state, onStill, onHover, onPick }: St
         />
       ))}
       {phase !== "still" && mode ? (
-        <StackScene
+        <KeyboardScene
           data={data}
           state={state}
           finish={mode === "dark" ? "graphite" : "porcelain"}

@@ -3,7 +3,7 @@ import { projects, experience, skillGroups } from "../constant/data";
 export type StackBlock = {
   /** Full skill name, as shown in the HTML. */
   readonly name: string;
-  /** Name as printed on the block. */
+  /** Name as printed on the key. */
   readonly label: string;
   /** Index into `groups`. */
   readonly group: number;
@@ -27,7 +27,7 @@ export type StackData = {
 };
 
 /**
- * Skills and projects reshaped for the 3D stack. Call it from a Server
+ * Skills and projects reshaped for the 3D keyboard. Call it from a Server
  * Component and pass the result down, so `data.ts` stays out of the client.
  */
 export function buildStackData(): StackData {

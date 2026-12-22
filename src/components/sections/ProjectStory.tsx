@@ -150,7 +150,7 @@ export default function ProjectStory({
           </ul>
           <p className="stack-trace-link">
             <SmartLink href={traceHref(project.slug)} className="text-link" arrow scroll={false}>
-              See it in the 3D stack
+              See it on the 3D keyboard
             </SmartLink>
           </p>
         </div>

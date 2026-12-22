@@ -3118,14 +3118,14 @@ html:not(.js) .stack-trace-link {
   min-width: 0;
 }
 
-.skills-dock .stack-stage {
+.skills-dock .keyboard-stage {
   height: 19rem;
 }
 
 @media (min-width: 1024px) {
   .skills-layout {
     display: grid;
-    grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1.32fr) minmax(0, 1fr);
     align-items: start;
   }
 
@@ -3154,7 +3154,7 @@ html:not(.js) .stack-trace-link {
     column-gap: 1.5rem;
   }
 
-  .skills-dock .stack-stage {
+  .skills-dock .keyboard-stage {
     height: clamp(16rem, calc(100svh - var(--header-height) - 12rem), 42rem);
   }
 
@@ -3183,7 +3183,7 @@ html:not(.js) .stack-trace-link {
 }
 
 /* Scroll-linked (same range as LINKED_QUERY in SkillsIndex): rows are tall
-   enough to give each layer its moment. Not without JavaScript or a live
+   enough to give each group its moment. Not without JavaScript or a live
    scene, where the extra height would be empty. */
 @media (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   html.js .skills-layout:not([data-still]) .skill-row {
@@ -3248,7 +3248,7 @@ html:not(.js) .stack-trace-link {
     pointer-events: none;
   }
 
-  html.js .skills-layout:not([data-still]) .stack-stage {
+  html.js .skills-layout:not([data-still]) .keyboard-stage {
     height: 38svh;
   }
 }
@@ -4633,9 +4633,9 @@ html:not(.js) .stack-trace-link {
   }
 }
 
-/* ---- The Stack (3D skills; 3d.md) ------------------------------------------ */
+/* ---- The Keyboard (3D skills; 3d.md) ------------------------------------------ */
 
-.stack-stage {
+.keyboard-stage {
   position: relative;
   width: 100%;
   height: 100%;
@@ -4643,21 +4643,21 @@ html:not(.js) .stack-trace-link {
   container-type: size;
 }
 
-.stack-scene {
+.keyboard-scene {
   position: relative;
   width: 100%;
   height: 100%;
 }
 
-/* Still of the closed stack, sized so it lands exactly on the live one: both
-   fit the object by height, or by width below an aspect of 1.009. */
-.stack-poster {
+/* Still of the keyboard at rest, sized so it lands on the live one: both fit
+   the object by height, or by width below this aspect. */
+.keyboard-poster {
   position: absolute;
   inset: 50% auto auto 50%;
   z-index: 1;
   width: auto;
   max-width: none;
-  height: min(100cqh, 100cqw / 1.009);
+  height: min(100cqh, 100cqw / 1.499);
   aspect-ratio: 1.6;
   mask-image: linear-gradient(#000 92%, transparent);
   pointer-events: none;
@@ -4665,21 +4665,21 @@ html:not(.js) .stack-trace-link {
   transition: opacity var(--dur-base) var(--ease-out);
 }
 
-[data-live] > .stack-poster {
+[data-live] > .keyboard-poster {
   opacity: 0;
 }
 
-.stack-poster[data-for="dark"],
-[data-mode="dark"] .stack-poster[data-for="light"] {
+.keyboard-poster[data-for="dark"],
+[data-mode="dark"] .keyboard-poster[data-for="light"] {
   display: none;
 }
 
-[data-mode="dark"] .stack-poster[data-for="dark"] {
+[data-mode="dark"] .keyboard-poster[data-for="dark"] {
   display: block;
 }
 
-/* Sideways drags turn the stack; vertical swipes stay with the page. */
-.stack-canvas {
+/* Sideways drags turn the keyboard; vertical swipes stay with the page. */
+.keyboard-canvas {
   touch-action: pan-y;
   user-select: none;
   -webkit-user-select: none;
@@ -4693,27 +4693,20 @@ html:not(.js) .stack-trace-link {
   mask-image: linear-gradient(#000 92%, transparent);
 }
 
-/* Narrow stages crop the layers above and below the open one; fade the cut. */
-@media (max-width: 767px) {
-  .stack-canvas {
-    mask-image: linear-gradient(transparent, #000 5%, #000 95%, transparent);
-  }
-}
-
 /* Dev-only frame on /specimen, at the sizes the homepage will use. */
-.stack-lab {
+.keyboard-lab {
   display: grid;
   gap: 1rem;
 }
 
-.stack-lab-frame {
+.keyboard-lab-frame {
   width: min(100%, 46rem);
   height: 40rem;
   max-height: 78svh;
   margin-inline: auto;
 }
 
-.stack-lab-frame[data-phone] {
+.keyboard-lab-frame[data-phone] {
   width: min(100%, 22.375rem);
   height: 20rem;
 }
@@ -4847,7 +4840,7 @@ html:not(.js) .stack-trace-link {
       height: clamp(8rem, 26svh, 17rem);
     }
 
-    /* The braces go around The Stack instead. */
+    /* The braces go around The Keyboard instead. */
     html.js .companion-slot[data-companion-slot="skills"] {
       display: none;
     }
