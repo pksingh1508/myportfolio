@@ -74,7 +74,7 @@ const circle = (
     tone: tone(index),
   }));
 
-/** Hero: a dial around the devices, with a mark at every sixth tick. */
+/** Hero: a dial around the display, with a mark at every sixth tick. */
 const dial = () =>
   pack([
     ...range(120, (index, share) => {

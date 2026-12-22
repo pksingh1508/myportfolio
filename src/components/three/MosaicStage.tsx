@@ -3,37 +3,41 @@
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { useColorMode } from "../../lib/use-color-mode";
 import { useReducedMotionPreference } from "../../lib/use-reduced-motion";
 import { PauseIcon, PlayIcon } from "../ui/Icons";
 import { LinkArrow } from "../ui/SmartLink";
-import type { DeviceItem, DevicesView } from "./devices-view";
+import type { MosaicItem, MosaicView } from "./mosaic-view";
 
-type DevicesStageProps = {
-  readonly items: readonly (DeviceItem & { readonly href: string })[];
+type MosaicStageProps = {
+  readonly items: readonly (MosaicItem & {
+    readonly href: string;
+    readonly category: string | null;
+  })[];
 };
 
 /** Time each project stays on its screen. */
-const HOLD_MS = 4200;
+const HOLD_MS = 5200;
 /** The page-load entrance (CSS) plays first; Three.js would compete with it. */
 const ENTRANCE_MS = 1700;
 
 /**
- * The hero's laptop and phone. The server sends a still image and a link to
+ * The hero's display of blocks. The server sends a still image and a link to
  * the first project, which is all there is without JavaScript or WebGL, with
  * Save-Data, or with reduced motion. Otherwise Three.js loads once the page
  * is idle and takes over from the still in the same pose.
  *
- * The line below names the project on screen and links to it, so nothing
- * depends on the canvas. Pointing at it or focusing it holds the project.
+ * The line below names the project on screen and links to it, and the ticks
+ * under it choose another, so nothing depends on the canvas. Pointing at
+ * either or focusing it holds the project.
  */
-export default function DevicesStage({ items }: DevicesStageProps) {
+export default function MosaicStage({ items }: MosaicStageProps) {
   const root = useRef<HTMLDivElement>(null);
   const host = useRef<HTMLDivElement>(null);
   const link = useRef<HTMLAnchorElement>(null);
-  const view = useRef<DevicesView | null>(null);
+  const view = useRef<MosaicView | null>(null);
   const mode = useColorMode();
   const latestMode = useRef(mode);
   const reducedMotion = useReducedMotionPreference();
@@ -66,9 +70,9 @@ export default function DevicesStage({ items }: DevicesStageProps) {
       setShown(0);
     };
     const start = async () => {
-      const { createDevicesView } = await import("./devices-view");
+      const { createMosaicView } = await import("./mosaic-view");
       if (cancelled) return;
-      const created = await createDevicesView(element, {
+      const created = await createMosaicView(element, {
         items,
         mode: latestMode.current ?? "light",
         onFail: drop,
@@ -149,25 +153,25 @@ export default function DevicesStage({ items }: DevicesStageProps) {
 
   const item = items[shown];
   return (
-    <div ref={root} className="devices-stage" data-live={live || undefined}>
-      <div className="devices-view" aria-hidden="true">
+    <div ref={root} className="mosaic-stage" data-live={live || undefined}>
+      <div className="mosaic-view" aria-hidden="true">
         <span className="companion-slot" data-companion-slot="hero" />
         {(["light", "dark"] as const).map((name) => (
           <Image
             key={name}
-            className="devices-poster"
+            className="mosaic-poster"
             data-for={name}
-            src={`/images/hero/devices-${name}.webp`}
+            src={`/images/hero/mosaic-${name}.webp`}
             width={1600}
             height={1440}
             sizes="(min-width: 1024px) 46vw, 100vw"
             alt=""
           />
         ))}
-        <div ref={host} className="devices-host" />
+        <div ref={host} className="mosaic-host" />
       </div>
-      <p
-        className="devices-caption"
+      <div
+        className="mosaic-caption"
         onPointerEnter={(event) => setHeld(event.pointerType === "mouse")}
         onPointerLeave={() => setHeld(false)}
         onFocus={(event) => setHeld(event.target.matches(":focus-visible"))}
@@ -178,23 +182,38 @@ export default function DevicesStage({ items }: DevicesStageProps) {
           key={item.href}
           href={item.href}
           scroll={false}
-          className="devices-link"
+          className="mosaic-link"
           aria-label={`Open the ${item.title} case study`}
         >
-          <span>{item.title}</span>
+          <span className="mosaic-name">{item.title}</span>
+          {item.category ? <span className="mosaic-category">{item.category}</span> : null}
           <LinkArrow />
         </Link>
         {live ? (
-          <button
-            type="button"
-            className="devices-pause"
-            aria-label={paused ? "Play the project preview" : "Pause the project preview"}
-            onClick={() => setPaused(!paused)}
-          >
-            {paused ? <PlayIcon /> : <PauseIcon />}
-          </button>
+          <div className="mosaic-controls" role="group" aria-label="Project preview">
+            {items.map(({ title, href }, at) => (
+              <button
+                key={href}
+                type="button"
+                className="mosaic-tick"
+                aria-label={`Show ${title}`}
+                aria-current={at === index || undefined}
+                data-playing={(at === index && playing) || undefined}
+                style={at === index ? ({ "--hold": `${HOLD_MS}ms` } as CSSProperties) : undefined}
+                onClick={() => setIndex(at)}
+              />
+            ))}
+            <button
+              type="button"
+              className="mosaic-pause"
+              aria-label={paused ? "Play the project preview" : "Pause the project preview"}
+              onClick={() => setPaused(!paused)}
+            >
+              {paused ? <PlayIcon /> : <PauseIcon />}
+            </button>
+          </div>
         ) : null}
-      </p>
+      </div>
     </div>
   );
 }

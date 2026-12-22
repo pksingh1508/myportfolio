@@ -6,7 +6,7 @@ import { useColorMode } from "../../lib/use-color-mode";
 import { useReducedMotionPreference } from "../../lib/use-reduced-motion";
 import type { CompanionView } from "./companion-view";
 
-/** After the page-load entrance and the hero devices, which matter more. */
+/** After the page-load entrance and the hero display, which matter more. */
 const START_MS = 2100;
 
 /**

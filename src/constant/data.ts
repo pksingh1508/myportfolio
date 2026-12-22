@@ -772,28 +772,25 @@ assertUniqueProjectSlugs(projects);
 assertAccessibleProjectMedia(projects);
 
 /**
- * Projects shown on the hero's laptop and phone, in playing order; each links
- * to its case study. An app takes the phone, and the laptop too if it has a
- * `website`. MJ has no screenshots yet, so its `icon` stands in.
- * The first entry of each device is what the still image shows: capture it
- * again after changing either. `hackathonwallah` is left out until it gets a
- * project page.
+ * Projects shown on the hero's display, in playing order; each links to its
+ * case study. MJ has no screenshots yet, so its icon stands in. The still
+ * image shows the first entry: capture it again after changing that.
+ * `hackathonwallah` is left out until it gets a project page.
  */
 export const heroProjects: readonly HeroProject[] = [
-  { device: "laptop", src: projectImages.eucareerserwis, width: 3208, height: 1912, href: "/work/eu-career-serwis", title: "EU Career Serwis" },
+  { form: "wide", src: projectImages.euworksupport, width: 3272, height: 1916, href: "/work/eu-work-support", title: "EU Work Support" },
   {
-    device: "phone",
+    form: "tall",
     src: dhhImages.app,
     width: 720,
     height: 1564,
     href: "/work/dhh-health-fitness",
     title: "DHH Fitness",
-    website: { src: dhhImages.website, width: 1920, height: 1147 },
   },
-  { device: "laptop", src: projectImages.eucrm, width: 3420, height: 1914, href: "/work/crm-lead-management", title: "CRM – Lead Management" },
-  { device: "laptop", src: projectImages.euprimeserwis, width: 2972, height: 1920, href: "/work/eu-prime-serwis", title: "EU Prime Serwis" },
-  { device: "laptop", src: projectImages.euworksupport, width: 3272, height: 1916, href: "/work/eu-work-support", title: "EU Work Support" },
-  { device: "phone", icon: true, src: "/images/project/mj-icon.png", width: 1024, height: 1024, href: "/work/mj-movie-journal", title: "MJ — Movie Journal" },
-  { device: "laptop", src: projectImages.invoice, width: 3400, height: 1914, href: "/work/invoice-generator", title: "Invoice Generator" },
-  { device: "laptop", src: projectImages.learnifi, width: 3420, height: 1918, href: "/work/learnifi", title: "LearniFi" },
+  { form: "wide", src: projectImages.eucareerserwis, width: 3208, height: 1912, href: "/work/eu-career-serwis", title: "EU Career Serwis" },
+  { form: "wide", src: projectImages.eucrm, width: 3420, height: 1914, href: "/work/crm-lead-management", title: "CRM – Lead Management" },
+  { form: "wide", src: projectImages.euprimeserwis, width: 2972, height: 1920, href: "/work/eu-prime-serwis", title: "EU Prime Serwis" },
+  { form: "icon", src: "/images/project/mj-icon.png", width: 1024, height: 1024, href: "/work/mj-movie-journal", title: "MJ — Movie Journal" },
+  { form: "wide", src: projectImages.invoice, width: 3400, height: 1914, href: "/work/invoice-generator", title: "Invoice Generator" },
+  { form: "wide", src: projectImages.learnifi, width: 3420, height: 1918, href: "/work/learnifi", title: "LearniFi" },
 ];

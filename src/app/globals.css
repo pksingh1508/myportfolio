@@ -1373,7 +1373,7 @@ html:not(.js) .site-header .brand {
   overflow: clip;
 }
 
-/* A soft spotlight behind the devices and a hairline grid that fades out. */
+/* A soft spotlight behind the display and a hairline grid that fades out. */
 .hero-section::before,
 .hero-section::after {
   position: absolute;
@@ -1495,9 +1495,9 @@ html:not(.js) .site-header .brand {
   }
 }
 
-/* Hero devices (DevicesStage): a 3D laptop and phone, a still of the same
-   pose under them, and a line that names and links the project on screen. */
-.devices-stage {
+/* Hero display (MosaicStage): a 3D screen of blocks, a still of the same pose
+   under it, a line that names and links the project, and ticks to choose one. */
+.mosaic-stage {
   position: relative;
   display: flex;
   flex-direction: column;
@@ -1506,7 +1506,7 @@ html:not(.js) .site-header .brand {
   height: 30rem;
 }
 
-.devices-view {
+.mosaic-view {
   position: relative;
   flex: 1 1 0;
   min-height: 0;
@@ -1518,16 +1518,16 @@ html:not(.js) .site-header .brand {
   mask-composite: intersect;
 }
 
-.devices-host,
-.devices-canvas {
+.mosaic-host,
+.mosaic-canvas {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
 }
 
-/* Sideways drags turn the devices; vertical swipes stay with the page. */
-.devices-canvas {
+/* Sideways drags turn the display; vertical swipes stay with the page. */
+.mosaic-canvas {
   display: block;
   touch-action: pan-y;
   user-select: none;
@@ -1535,8 +1535,8 @@ html:not(.js) .site-header .brand {
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Same rectangle as FRAME in devices-view.ts, so the live scene lands on it. */
-.devices-poster {
+/* Same rectangle as FRAME in mosaic-view.ts, so the live scene lands on it. */
+.mosaic-poster {
   position: absolute;
   inset: 50% auto auto 50%;
   width: min(100cqw, 100cqh * 1.1111);
@@ -1548,30 +1548,29 @@ html:not(.js) .site-header .brand {
 }
 
 /* Both show the same picture, so the swap needs no fade. */
-[data-live] .devices-poster {
+[data-live] .mosaic-poster {
   visibility: hidden;
 }
 
-.devices-poster[data-for="dark"],
-[data-mode="dark"] .devices-poster[data-for="light"] {
+.mosaic-poster[data-for="dark"],
+[data-mode="dark"] .mosaic-poster[data-for="light"] {
   display: none;
 }
 
-[data-mode="dark"] .devices-poster[data-for="dark"] {
+[data-mode="dark"] .mosaic-poster[data-for="dark"] {
   display: block;
 }
 
-.devices-caption {
+.mosaic-caption {
   position: relative;
   z-index: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.25rem;
-  min-height: 2.75rem;
+  display: grid;
+  justify-items: center;
+  /* Room for the controls from the start, so nothing moves when they arrive. */
+  grid-template-rows: 2.75rem 2.75rem;
 }
 
-.devices-link {
+.mosaic-link {
   display: inline-flex;
   align-items: center;
   gap: 0.5rem;
@@ -1581,9 +1580,62 @@ html:not(.js) .site-header .brand {
   color: var(--color-ink);
   font-size: 0.9375rem;
   font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
-.devices-pause {
+.mosaic-category {
+  color: var(--color-muted);
+  font-weight: 400;
+}
+
+.mosaic-controls {
+  display: flex;
+  align-items: center;
+}
+
+/* The marks of the dial, laid flat: tall and dark for the project on screen. */
+.mosaic-tick {
+  position: relative;
+  width: 1.75rem;
+  height: 2.75rem;
+  padding: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+}
+
+.mosaic-tick::before,
+.mosaic-tick::after {
+  position: absolute;
+  top: calc(50% - 0.6875rem);
+  left: calc(50% - 1.5px);
+  width: 3px;
+  height: 1.375rem;
+  border-radius: 1.5px;
+  background: var(--color-graphite);
+  content: "";
+  transform: scaleY(0.5);
+  transition:
+    background-color var(--dur-base) var(--ease-out),
+    transform var(--dur-slow) var(--ease-out);
+}
+
+.mosaic-tick::after {
+  background: var(--color-ink);
+  opacity: 0;
+}
+
+.mosaic-tick[aria-current]::before {
+  transform: none;
+}
+
+.mosaic-tick[aria-current]::after {
+  opacity: 1;
+  transform: none;
+}
+
+.mosaic-pause {
   display: grid;
   place-items: center;
   width: 2.75rem;
@@ -1597,23 +1649,46 @@ html:not(.js) .site-header .brand {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .devices-pause:hover {
+  .mosaic-pause:hover {
     color: var(--color-ink);
+  }
+
+  .mosaic-tick:hover::before {
+    background: var(--color-ink);
+    transform: none;
   }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .devices-stage {
+  /* Fills while the project is on, then the next one takes over. */
+  .mosaic-tick[data-playing]::after {
+    animation: mosaic-hold var(--hold) linear;
+    transform-origin: bottom;
+  }
+
+  .mosaic-controls {
+    animation: item-ink 600ms var(--ease-out) backwards;
+  }
+}
+
+@keyframes mosaic-hold {
+  from {
+    transform: scaleY(0);
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .mosaic-stage {
     animation: intro-rise-plain 1200ms var(--ease-out-expo) 250ms backwards;
   }
 
   /* A new project's name follows its picture onto the screen. */
-  [data-live] .devices-link > span:first-child {
-    animation: devices-name 520ms var(--ease-out) 180ms backwards;
+  [data-live] .mosaic-link > span:not(.link-arrow) {
+    animation: mosaic-name 520ms var(--ease-out) 180ms backwards;
   }
 }
 
-@keyframes devices-name {
+@keyframes mosaic-name {
   from {
     opacity: 0;
     transform: translate3d(0, 6px, 0);
@@ -1625,6 +1700,11 @@ html:not(.js) .site-header .brand {
     min-height: max(640px, 100svh);
   }
 
+  /* A little smaller on narrow laptops, clear of the display beside it. */
+  .hero-title {
+    font-size: clamp(3rem, min(6.6vw, 1.2rem + 5.2vw), 5.75rem);
+  }
+
   /* The stage anchors to the section, so the copy column aligns to the shell. */
   .hero-grid {
     position: static;
@@ -1633,16 +1713,16 @@ html:not(.js) .site-header .brand {
     padding-block: calc(var(--header-height) + 2rem) 4rem;
   }
 
-  .hero-grid .devices-stage {
+  .hero-grid .mosaic-stage {
     position: absolute;
-    inset: var(--header-height) max(1rem, 50% - 46rem) 2rem auto;
+    inset: var(--header-height) max(1rem, 50% - 52rem) 2rem auto;
     width: min(44%, 46rem);
     height: auto;
     justify-content: center;
   }
 
-  /* As tall as the devices, so their caption stays close. */
-  .devices-view {
+  /* As tall as the display, so its caption stays close. */
+  .mosaic-view {
     flex: 0 1 auto;
     aspect-ratio: 1 / 0.92;
   }
@@ -1673,7 +1753,7 @@ html:not(.js) .site-header .brand {
     gap: 0.625rem;
   }
 
-  .devices-stage {
+  .mosaic-stage {
     height: 24rem;
   }
 }
