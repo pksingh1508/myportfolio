@@ -5,8 +5,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import type { StackData } from "../../lib/stack-data";
 import { tracedSlug } from "../../lib/trace-link";
 import type { SkillGroup } from "../../types/portfolio";
-import { CLOSED } from "../three/stack-layout";
-import StackStage from "../three/StackStage";
+import { CLOSED } from "../three/keyboard-layout";
+import KeyboardStage from "../three/KeyboardStage";
 import SmartLink from "../ui/SmartLink";
 import Reveal from "./Reveal";
 import { gsap, markersEnabled, ScrollTrigger, useGSAP } from "./scroll";
@@ -24,9 +24,9 @@ type SkillsIndexProps = {
   readonly children: ReactNode;
 };
 
-/** Where scrolling opens the layers. Same range as "Scroll-linked" in globals.css. */
+/** Where scrolling raises the rows of keys. Same range as "Scroll-linked" in globals.css. */
 const LINKED_QUERY = "(min-height: 600px) and (prefers-reduced-motion: no-preference)";
-/** The first layer opens once the list has come this far up the viewport. */
+/** The first row rises once the list has come this far up the viewport. */
 const OPEN_LINE = 0.6;
 
 /** Pause between arriving from a project page and tracing it. */
@@ -55,17 +55,17 @@ function Evidence({ items }: { readonly items: readonly SkillEvidence[] }) {
 }
 
 /**
- * Skills that answer "where did you use it?", beside the 3D stack. Scrolling
- * moves through the groups: the active row is marked and its layer opens. A
- * skill and its block are one control: pointing at either previews the
- * projects under the stack, and a click on either keeps them there until the
+ * Skills that answer "where did you use it?", beside the 3D keyboard. Scrolling
+ * moves through the groups: the active row is marked and its keys rise. A
+ * skill and its key are one control: pointing at either previews the
+ * projects under the keyboard, and a click on either keeps them there until the
  * next group. On smaller screens a tap opens them under that row; each row keeps its own choice, so
  * nothing above the tap moves. Every button names its projects, so the answer
- * never depends on seeing the readout or the stack, and without JavaScript
+ * never depends on seeing the readout or the keyboard, and without JavaScript
  * the full list still reads.
  *
- * Below the list, choosing a project traces it: its blocks slide out of the
- * stack, its skills are marked in the list, and the text names all of them.
+ * Below the list, choosing a project traces it: its keys light up and
+ * rise, its skills are marked in the list, and the text names all of them.
  * A trace outranks every other state until a skill is picked, Escape or empty
  * space clears it, or scrolling reaches another group.
  */
@@ -106,8 +106,8 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
     const indexOf = (item: string) => stack.blocks.findIndex((block) => block.name === item);
     const hovered = preview ? indexOf(preview.item) : null;
     const picked = selected ? indexOf(selected) : null;
-    // Pointing at the list opens that layer for as long as it lasts. Pointing
-    // at the stack only lifts the block: see `hovered` in stack-layout.
+    // Pointing at the list raises that group for as long as it lasts. Pointing
+    // at the keyboard only lifts the key, so nothing moves under the pointer.
     const opener = preview?.from === "list" ? hovered : picked;
     const openGroup = opener === null ? active : stack.blocks[opener].group;
     if (openGroup === null && hovered === null && picked === null && !traced) return CLOSED;
@@ -135,7 +135,7 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
             return;
           }
           // The reading point travels from the first row to the last while
-          // the stage is docked, so every layer gets an equal share.
+          // the stage is docked, so every group gets an equal share.
           const travel = box.height - (window.innerHeight - line);
           const progress = travel > 0 ? Math.min(1, Math.max(0, (line - box.top) / travel)) : 0;
           const point = box.top + progress * box.height;
@@ -157,7 +157,7 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
     { dependencies: [still], revertOnUpdate: true },
   );
 
-  /** Pick a skill, from its button or its block; picking it again lets go. */
+  /** Pick a skill, from its button or its key; picking it again lets go. */
   const pick = (item: string, group: string) => {
     const stacked = window.matchMedia(STACKED_QUERY).matches;
     const next = (stacked ? open[group] : selected) === item ? null : item;
@@ -193,7 +193,7 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
     return () => document.removeEventListener("keydown", onKeyDown);
   }, [held]);
 
-  // Arriving from "See it in the 3D stack" on a project (traceHref).
+  // Arriving from "See it on the 3D keyboard" on a project (traceHref).
   const pathname = usePathname();
   useLayoutEffect(() => {
     if (pathname !== "/") return;
@@ -243,7 +243,7 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
     <div ref={root} className="skills-layout" data-still={still || undefined}>
       {children}
       <div className="skills-dock">
-        <StackStage
+        <KeyboardStage
           data={stack}
           state={state}
           onStill={onStill}

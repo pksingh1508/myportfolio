@@ -105,7 +105,7 @@ const filmReel = () =>
     ...circle(7, 0.055, [0.05, 0.045, 0.16], { tone: () => 0.9 }),
   ]);
 
-/** Skills: a pair of curly braces that holds The Stack. */
+/** Skills: a pair of curly braces that holds The Keyboard. */
 const braces = ({ aspect }: SlotFit) => {
   const reach = Math.max(0.62, aspect * 0.94);
   const rows = 42;

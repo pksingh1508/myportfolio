@@ -54,7 +54,7 @@ const STATIONS: readonly Station[] = [
   { from: ".hero-section", slots: ['[data-companion-slot="hero"]'], shape: "dial", lean: 1, pose: (t) => [-0.2, 0.3, -t * 3.2] },
   { from: "#work", slots: ['[data-companion-slot="work"]'], shape: "filmReel", lean: 1, night: true, pose: reelPose },
   { from: ".work-reel", slots: ['[data-companion-slot="reel"]'], shape: "filmReel", lean: 1, night: true, band: [0.36, 0.02], pose: (t) => reelPose(t * 3) },
-  { from: "#skills", slots: ['[data-companion-slot="skills"]', ".stack-stage"], shape: "braces", lean: 0.3, pose: (t) => [0, (t - 0.5) * 0.24, 0] },
+  { from: "#skills", slots: ['[data-companion-slot="skills"]', ".keyboard-stage"], shape: "braces", lean: 0.3, pose: (t) => [0, (t - 0.5) * 0.24, 0] },
   { from: "#about", slots: ['[data-companion-slot="about"]'], shape: "globe", lean: 1, pose: (t) => [0.22, t * 4.6, 0] },
   { from: "#experience", slots: ['[data-companion-slot="experience"]'], shape: "staircase", lean: 1, pose: (t) => [0.34, t * 9, 0] },
   { from: "#education", slots: ['[data-companion-slot="education"]'], shape: "cap", lean: 1, pose: (t) => [0.42, -1.5 + t * 1.9, 0.06] },

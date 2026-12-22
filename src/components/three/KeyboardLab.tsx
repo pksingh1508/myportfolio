@@ -4,31 +4,31 @@ import dynamic from "next/dynamic";
 import { useState } from "react";
 import type { StackData } from "../../lib/stack-data";
 import { useColorMode } from "../../lib/use-color-mode";
-import { CLOSED, type StackState } from "./stack-layout";
-import type { StackFinish } from "./stack-palette";
-import type { StackStats } from "./stack-view";
+import { CLOSED, type KeyboardState } from "./keyboard-layout";
+import type { KeyboardFinish } from "./keyboard-palette";
+import type { KeyboardStats } from "./keyboard-view";
 
 /*
- * DEV-ONLY controls for judging The Stack on /specimen (3d.md, phase 1).
+ * DEV-ONLY controls for judging The Keyboard on /specimen (3d.md, phase 1).
  * Each button puts the scene in a state that scrolling, pointing, or picking
  * a project will produce on the homepage.
  */
-const StackScene = dynamic(() => import("./StackScene"), {
+const KeyboardScene = dynamic(() => import("./KeyboardScene"), {
   ssr: false,
-  loading: () => <div className="stack-scene" />,
+  loading: () => <div className="keyboard-scene" />,
 });
 
-const FINISHES: readonly { value: StackFinish | "theme"; label: string }[] = [
+const FINISHES: readonly { value: KeyboardFinish | "theme"; label: string }[] = [
   { value: "theme", label: "Match the theme" },
   { value: "graphite", label: "Always graphite" },
   { value: "porcelain", label: "Always porcelain" },
 ];
 
-export default function StackLab({ data }: { readonly data: StackData }) {
-  const [state, setState] = useState<StackState>(CLOSED);
-  const [finish, setFinish] = useState<StackFinish | "theme">("theme");
+export default function KeyboardLab({ data }: { readonly data: StackData }) {
+  const [state, setState] = useState<KeyboardState>(CLOSED);
+  const [finish, setFinish] = useState<KeyboardFinish | "theme">("theme");
   const [phone, setPhone] = useState(false);
-  const [stats, setStats] = useState<StackStats | null>(null);
+  const [stats, setStats] = useState<KeyboardStats | null>(null);
   const [failed, setFailed] = useState(false);
   const dark = useColorMode() === "dark";
   const shown = finish === "theme" ? (dark ? "graphite" : "porcelain") : finish;
@@ -67,12 +67,12 @@ export default function StackLab({ data }: { readonly data: StackData }) {
   );
 
   return (
-    <div className="stack-lab">
-      <div className="stack-lab-frame" data-phone={phone || undefined}>
+    <div className="keyboard-lab">
+      <div className="keyboard-lab-frame" data-phone={phone || undefined}>
         {failed ? (
-          <p role="status">WebGL is not available, so the stack cannot be shown.</p>
+          <p role="status">WebGL is not available, so the keyboard cannot be shown.</p>
         ) : (
-          <StackScene
+          <KeyboardScene
             data={data}
             state={state}
             finish={shown}
@@ -85,8 +85,8 @@ export default function StackLab({ data }: { readonly data: StackData }) {
           />
         )}
       </div>
-      <div className="btn-row" role="group" aria-label="Open a layer">
-        {choice("Closed", closed, () => setState(CLOSED))}
+      <div className="btn-row" role="group" aria-label="Raise a group">
+        {choice("At rest", closed, () => setState(CLOSED))}
         {data.groups.map((group, index) =>
           choice(group.label, state.openGroup === index && state.traced === null, () =>
             setState({ ...CLOSED, openGroup: index }),
@@ -116,7 +116,7 @@ export default function StackLab({ data }: { readonly data: StackData }) {
         )}
         {choice("Phone size", phone, () => setPhone(!phone))}
       </div>
-      <p className="mono" data-stack-stats={stats ? JSON.stringify(stats) : undefined}>
+      <p className="mono" data-keyboard-stats={stats ? JSON.stringify(stats) : undefined}>
         {stats
           ? `${stats.calls} draw calls, ${stats.triangles} triangles, ${stats.frames} frames drawn, ${stats.setupMs.toFixed(0)} ms setup, ${stats.frameMs.toFixed(1)} ms last frame`
           : "Loading"}

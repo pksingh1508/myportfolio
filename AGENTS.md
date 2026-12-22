@@ -16,7 +16,7 @@ This document is required context for every agent working in this repository. Re
 
 Build a simple, beautiful, animation-rich personal portfolio that presents the owner's strongest work with clarity and demonstrates advanced front-end craft through GSAP, Three.js, and progressive enhancement.
 
-Its memorable visuals are the companion object that transforms down the whole page (owner request, 2026-12-22; see "Animation ownership") and **The Stack** (owner decision, 2026-12-20; it replaces the earlier Orbital Archive idea): an exploded 3D stack in the Skills section, one plate per skill group and one labelled block per skill, opened layer by layer by scrolling. The rest of the page remains calm, typographic, and evidence-led. `3d.md` holds its plan, rules, and build phases.
+Its memorable visuals are the companion object that transforms down the whole page (owner request, 2026-12-22; see "Animation ownership") and **The Keyboard** (owner request, 2026-12-22; it replaces The Stack): a machined 3D keyboard in the Skills section, one row of keys per skill group and one key per skill, put together and played by scrolling. The rest of the page remains calm, typographic, and evidence-led. `3d.md` holds the earlier plan for The Stack; its interaction rules still apply.
 
 This is not a clone of SpaceFS. The reference contributes principles—white-space discipline, typographic scale, a fixed restrained header, media transforming through pinned scroll, and a dramatic dark chapter. Do not reuse Space branding, Finder compositions, copy, photography, or exact layouts.
 
@@ -41,7 +41,7 @@ Do not silently change the product direction. If a request requires a meaningful
 - Styling: Tailwind CSS v4 plus global CSS.
 - Package manager: pnpm `10.33.0`.
 - Current application: the portfolio in `src/app` (homepage, `/work/[slug]` case studies, dev-only `/specimen`). On the homepage, `/work/[slug]` links open the case study in a project modal (owner request, 2026-10-29): the intercepted route `src/app/@modal/(.)work/[slug]` renders `ProjectSheet` inside `ProjectModal`, with its own URL, so Back closes it while a refresh, shared link, or no-JS click loads the full page. Interception applies to client navigations from any page, so the case-study page's previous/next links are plain anchors. The page and the modal share the case-study sections through `ProjectStory`. The homepage includes an About statement (`About`, from `profile.shortBio` and the current role), filling IA item 6. The "By the numbers" credibility strip was removed at the owner's request (2026-10-27); `impactMetrics` stays in the data model unused, and the strongest figures still appear on the selected-work cards and case studies.
-- Motion and 3D packages: `gsap`, `@gsap/react`, `motion`, and `three` (the hero display, The Stack, and the companion; `/specimen` has the dev controls for The Stack).
+- Motion and 3D packages: `gsap`, `@gsap/react`, `motion`, and `three` (the hero display, The Keyboard, and the companion; `/specimen` has the dev controls for The Keyboard).
 
 Never assume APIs or conventions from older Next.js releases. Before modifying framework code, read the relevant guide under `node_modules/next/dist/docs/` as required by the generated block above.
 
@@ -63,7 +63,7 @@ Homepage order:
 2. Identity hero with the 3D display of blocks.
 3. Quiet credibility/current-focus strip.
 4. Selected-work dark scrollytelling chapter.
-5. Skills with The Stack / “How I build.”
+5. Skills with The Keyboard / “How I build.”
 6. About and working principles.
 7. Experience timeline.
 8. Experiments/playground when enough real material exists.
@@ -172,11 +172,11 @@ Richer motion (owner request, 2026-10-03): details adapted from vibrant.design r
 - The hero display (owner request, 2026-12-22; it replaces the laptop and phone): `mosaic-view.ts` draws a curved screen of 240 tiles in a frame of 72 slim blocks. For the next project every block turns over in a wave and the screen rebuilds itself in that project's `form`: wide for a website, tall for a phone app, square for an app icon (MJ, until it has a screenshot). Tiles rise under the pointer, a click sends a ripple and opens the project, a drag turns it, and scrolling away takes it apart. It swells slightly while on screen. The name in the caption changes only when the picture does. `MosaicStage` owns which project shows (`heroProjects` in `data.ts`), the link that names it, the ticks that choose one, and the pause button; the canvas is `aria-hidden`. Three.js loads after the page-load entrance, when idle. Until then, and without JavaScript or WebGL, with Save-Data, or with reduced motion, a still in the same pose stands in (`public/images/hero/mosaic-*.webp`). Capture both stills again after changing the opening pose, the camera, the looks, or the first project.
 - `DecodeText` owns the split-flap label decode: a requestAnimationFrame overlay only, while the real label keeps the layout and stays in the accessibility tree.
 - `PointerSpot` maps fine-pointer position to `--mx`/`--my`; CSS draws the light (dark-panel dot grids, project-card glare). `DotMatrix404` owns its 2D canvas and pauses off-screen.
-- The companion (owner request, 2026-12-22): one 3D object of 168 blocks that runs from the hero to the footer and rebuilds itself for every section: a dial around the hero display, a film reel, braces around The Stack, a globe, a spiral staircase, a graduation cap, a speech bubble around the contact copy, and the PK monogram. `companion-shapes.ts` is pure and defines the shapes; `companion-view.ts` owns the renderer, the stations, and the motion; `Companion.tsx` decides when it loads. Scroll sets which shape and place it has, so it also runs backwards; springs only soften it. Blocks move aside for the mouse and burst on a click or tap that hits them and nothing interactive. It never moves on its own and stops drawing at rest. It is absent with reduced motion, Save-Data, no JavaScript, or no WebGL.
+- The companion (owner request, 2026-12-22): one 3D object of 168 blocks that runs from the hero to the footer and rebuilds itself for every section: a dial around the hero display, a film reel, braces around The Keyboard, a globe, a spiral staircase, a graduation cap, a speech bubble around the contact copy, and the PK monogram. `companion-shapes.ts` is pure and defines the shapes; `companion-view.ts` owns the renderer, the stations, and the motion; `Companion.tsx` decides when it loads. Scroll sets which shape and place it has, so it also runs backwards; springs only soften it. Blocks move aside for the mouse and burst on a click or tap that hits them and nothing interactive. It never moves on its own and stops drawing at rest. It is absent with reduced motion, Save-Data, no JavaScript, or no WebGL.
 - The companion's canvas is fixed at `z-index: -1`: section backgrounds sit at `-2` (`.night-bg`, `.finale-bg`, the hero's pseudo-elements) and text above it. Never put `isolation`, `transform`, `filter`, `opacity`, or `clip-path` on a homepage section or panel itself; put it on the background layer. The `[data-companion-slot]` elements set its size and place in CSS; keep them clear of text at every breakpoint.
 - `MagneticButtons` leans `.btn` pills toward a mouse through the `translate` property only, so press and hover transforms stay with CSS.
 - CSS scroll timelines own the hero copy's exit, the contact panel's arrival, and the footer wordmark's rise. Browsers without them show the resting state.
-- The Stack: `SkillsIndex` holds the only state (active group, pointed-at skill, picked skill, traced project) for both the list and the object. Pointing at a skill in the list opens its layer; pointing at a block only lifts it, because opening a layer would move the stack out from under the pointer. A traced project outranks the rest until a skill is picked, Escape or empty space clears it, or scrolling reaches another group; its text result says how many technologies the skills list covers and names the others. Hit tests use resting positions, not animated ones. ScrollTrigger only reports which skill group is active; springs in `stack-view.ts` (`src/lib/spring.ts`) move every block, plate, and the camera. It never moves on its own and stops drawing at rest. `traceHref()` (`src/lib/trace-link.ts`) links to a traced project from anywhere; `SkillsIndex` uses up the hash on arrival. Do not use the canvas 2D `filter` for its textures: Safari ignores it. CSS owns the text beside it.
+- The Keyboard: `SkillsIndex` holds the only state (active group, pointed-at skill, picked skill, traced project) for both the list and the object. Scrolling in puts the exploded keyboard together (its place in the viewport is the clock); after that the active group's keys rise and invert, the knob turns to it, and the small screen names it. Pointing at a skill in the list raises its group; pointing at a key only lifts it and its neighbours. Any key goes down under a press and sends a wave through the rest, but only skills with work behind them (marked with a dot) can be picked. A traced project outranks the rest until a skill is picked, Escape or empty space clears it, or scrolling reaches another group; its text result says how many technologies the skills list covers and names the others. Hit tests use resting positions, not animated ones. ScrollTrigger only reports which skill group is active; springs in `keyboard-view.ts` move every part. It never moves on its own and stops drawing at rest. `traceHref()` (`src/lib/trace-link.ts`) links to a traced project from anywhere; `SkillsIndex` uses up the hash on arrival. Do not use the canvas 2D `filter` for its textures: Safari ignores it. CSS owns the text beside it.
 - Do not add Motion/framer-motion to v1 unless a new requirement specifically needs its layout/presence/spring model. Never install legacy `framer-motion`; the current package would be `motion`.
 
 Rules:
@@ -200,18 +200,18 @@ Use raw Three.js. The repository's `react-three-fiber` skill targets `@json-rend
 
 - Use `WebGLRenderer`, with named imports from `three` (owner decision, 2026-12-20). The WebGPU build was 109 KB larger gzipped and no faster for this scene. Never import `three/webgpu` or `* as THREE`: one such import anywhere puts all of Three.js in the shared chunks.
 - `studio.ts` (lighting, soft shadow) and `ratio-guard.ts` (fewer pixels on slow frames) are shared by all scenes.
-- `stack-layout.ts` is pure: state in, resting positions out. `stack-view.ts` is the only file that touches the renderer. `StackStage` decides when to load it.
+- `keyboard-layout.ts` is pure: state in, resting positions and screen text out. `keyboard-parts.ts` builds the geometry and `keyboard-textures.ts` the legends and the screen. `keyboard-view.ts` is the only file that touches the renderer. `KeyboardStage` decides when to load it.
 - Dynamically import the scene with SSR disabled, when the section is near and the browser is idle.
-- The server renders a still of the closed stack (`public/images/stack/`), which stays for no JavaScript, Save-Data, no WebGL, or a lost context. Capture both stills again after changing the closed look, the camera, or the palettes.
-- Light theme uses the porcelain finish with ink for active blocks; dark uses graphite with white.
+- The server renders a still of the keyboard at rest (`public/images/keyboard/`), which stays for no JavaScript, Save-Data, no WebGL, or a lost context. Capture both stills again after changing the resting look, the camera, or the palettes. The aspect in `.keyboard-poster` is where the camera's fit changes from width to height.
+- Light theme uses the porcelain finish with ink for active keys; dark uses graphite with white keys that light the plate around them.
 - Keep the canvas supplementary to semantic HTML.
 
 ### Performance
 
-- Cap device pixel ratio at `2`. The Stack uses it on phones too: its canvas is small and labels blur at 1.5.
+- Cap device pixel ratio at `2`. The Keyboard uses it on phones too: its canvas is small and labels blur at 1.5.
 - Reuse geometries/materials and instance repeated particles.
 - Prefer procedural geometry in v1; introduce GLB only if it materially improves the visual.
-- Avoid shadows by default. Limit lights and costly transparent/transmission materials.
+- Avoid shadows by default. The Keyboard casts real ones from one light, because it only draws while it moves. Limit lights and costly transparent/transmission materials.
 - Pause when off-screen or `document.hidden`.
 - Dispose the animation loop, renderer, geometry, material, texture, observer, and event resources on unmount.
 - Development targets: `<50` mobile draw calls, `<100` desktop draw calls, and `<100k` visible mobile triangles.
@@ -270,7 +270,7 @@ Follow `implementation.md` in order. The condensed sequence is:
 7. Establish and test GSAP cleanup.
 8. Add the hero intro.
 9. Prototype and profile Three.js in isolation.
-10. Refine and integrate The Stack.
+10. Refine and integrate The Keyboard.
 11. Enhance selected work with ScrollTrigger.
 12. Add only the remaining high-value motion.
 13. Complete case studies and metadata.
@@ -319,7 +319,7 @@ The portfolio is done only when:
 - It clearly communicates identity, work, capability, and contact information.
 - Every published fact and link is verified.
 - The static page is complete before enhancement.
-- The Stack and selected-work sequence are original, purposeful, and performant.
+- The Keyboard and selected-work sequence are original, purposeful, and performant.
 - JavaScript-off, reduced-motion, mobile, keyboard, no-WebGL, and renderer-failure paths remain usable.
 - No build, type, hydration, console, accessibility, broken-link, or cleanup defect is knowingly left behind.
 - The result reflects SpaceFS's restraint and pacing while remaining unmistakably this portfolio's own design.
