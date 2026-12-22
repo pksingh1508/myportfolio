@@ -53,10 +53,10 @@ export default function ProjectStory({
   return (
     <>
       {project.caseStudy ? (
-        <section className="case-section case-section-static" aria-labelledby={id("context")}>
+        <ProjectSectionReveal labelledBy={id("context")}>
           <SectionHead id={id("context")} title="Context" meta="The product" level={level} />
           <div className="case-prose"><p>{project.caseStudy.context}</p></div>
-        </section>
+        </ProjectSectionReveal>
       ) : null}
 
       <ProjectSectionReveal labelledBy={id("contribution")}>
@@ -80,7 +80,7 @@ export default function ProjectStory({
 
       {project.caseStudy ? (
         <>
-          <section className="case-section case-section-static" aria-labelledby={id("constraints")}>
+          <ProjectSectionReveal labelledBy={id("constraints")}>
             <SectionHead id={id("constraints")} title="Constraints" meta="Design decisions" level={level} />
             <ul className="contribution-list" role="list">
               {project.caseStudy.constraints.map((constraint, itemIndex) => (
@@ -90,8 +90,8 @@ export default function ProjectStory({
                 </li>
               ))}
             </ul>
-          </section>
-          <section className="case-section case-section-static" aria-labelledby={id("implementation")}>
+          </ProjectSectionReveal>
+          <ProjectSectionReveal labelledBy={id("implementation")}>
             <SectionHead id={id("implementation")} title="Implementation" meta="How it works" level={level} />
             <ol className="contribution-list" role="list">
               {project.caseStudy.implementation.map((detail, itemIndex) => (
@@ -101,11 +101,11 @@ export default function ProjectStory({
                 </li>
               ))}
             </ol>
-          </section>
-          <section className="case-section case-section-static" aria-labelledby={id("development")}>
+          </ProjectSectionReveal>
+          <ProjectSectionReveal labelledBy={id("development")}>
             <SectionHead id={id("development")} title="Current state" meta={project.status} level={level} />
             <div className="case-prose"><p>{project.caseStudy.outcome}</p></div>
-          </section>
+          </ProjectSectionReveal>
         </>
       ) : null}
 
@@ -119,7 +119,7 @@ export default function ProjectStory({
           />
           <ul className="outcome-grid" role="list">
             {project.metrics.map((metric) => (
-              <li key={`${metric.value}-${metric.label}`} className="outcome-card">
+              <li key={`${metric.value}-${metric.label}`} className="outcome-card" data-tilt="7">
                 <strong className="outcome-value">
                   <Odometer value={metric.value} />
                 </strong>{" "}
@@ -139,11 +139,8 @@ export default function ProjectStory({
         />
         <div>
           <ul className="stack-grid" role="list">
-            {project.techStack.map((technology, itemIndex) => (
+            {project.techStack.map((technology) => (
               <li key={technology}>
-                <span className="case-index" aria-hidden="true">
-                  {pad(itemIndex + 1)}
-                </span>
                 {technology}
               </li>
             ))}

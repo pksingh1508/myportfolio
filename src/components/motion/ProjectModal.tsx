@@ -75,7 +75,7 @@ function landingFrame(slug: string) {
  * over the homepage with its own URL, Back closes it, and a refresh or a
  * shared link loads the full case-study page instead.
  *
- * Opening is a React view transition (CSS: "Project modal" in globals.css):
+ * Opening is a React view transition (CSS: "Project modal" in src/app/styles):
  * the scrim fades, the panel rises, and the selected-work frame flies into
  * the panel (DeckShot → SharedShot). The scrim and panel are the top-level
  * boundaries on purpose: React only plays `enter`/`exit` on a ViewTransition

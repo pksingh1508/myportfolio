@@ -14,7 +14,7 @@ export default function About() {
   const current = experience.find((job) => job.period.end === null);
 
   return (
-    <section id="about" aria-labelledby="about-heading" className="about-section">
+    <section id="about" aria-labelledby="about-heading" className="about-section" data-ink-track>
       <Container className="about-shell">
         <Reveal className="about-head" stagger>
           <h2 id="about-heading" className="eyebrow">

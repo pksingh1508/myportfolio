@@ -1,0 +1,104 @@
+/* ---- 404 ---------------------------------------------------------------------- */
+
+.not-found-page {
+  display: grid;
+  align-items: center;
+  min-height: 78svh;
+}
+
+.not-found-shell {
+  display: grid;
+  align-items: center;
+  gap: clamp(1.5rem, 5vw, 4rem);
+}
+
+.not-found-copy {
+  display: grid;
+  justify-items: start;
+  gap: 1.5rem;
+}
+
+.not-found-copy h1 {
+  font-size: clamp(3.5rem, 2rem + 6vw, 7.5rem);
+  line-height: 0.92;
+  letter-spacing: -0.058em;
+}
+
+.not-found-lede {
+  max-width: 44ch;
+  color: var(--color-muted);
+  font-size: var(--text-lede);
+}
+
+/* Large art rises without the blur, which is costly at this size. */
+.not-found-art.intro {
+  animation-name: intro-rise-plain;
+}
+
+/* Dot-matrix "404" (DotMatrix404). Without JavaScript the digits are filled
+   with a CSS dot pattern over a faint dot field; once the canvas is live it
+   takes over and the dots answer the pointer. Same tile size either way. */
+.dot-404 {
+  position: relative;
+  container-type: size;
+  width: 100%;
+  aspect-ratio: 2 / 1;
+  --dot-ink: var(--color-ink);
+  --dot-idle-tone: 222;
+  --dot-lit-tone: 120;
+  background-image: radial-gradient(circle, var(--dot-idle) 1px, transparent 1.5px);
+  background-position: center;
+  background-size: 12px 12px;
+  -webkit-mask-image: radial-gradient(75% 80% at 50% 50%, #000 62%, transparent 100%);
+  mask-image: radial-gradient(75% 80% at 50% 50%, #000 62%, transparent 100%);
+}
+
+.dot-404-fallback {
+  display: grid;
+  place-items: center;
+  height: 100%;
+  margin: 0;
+  background-image: radial-gradient(circle, var(--color-ink) 3.2px, transparent 3.8px);
+  background-position: center;
+  background-size: 12px 12px;
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  font-size: min(46.5cqw, 112cqh);
+  font-weight: 700;
+  line-height: 1;
+  letter-spacing: 0;
+  user-select: none;
+}
+
+.dot-404-canvas {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
+.dot-404[data-live] {
+  background-image: none;
+}
+
+.dot-404[data-live] .dot-404-fallback {
+  visibility: hidden;
+}
+
+@media (max-width: 1023px) {
+  .not-found-art {
+    order: -1;
+  }
+}
+
+@media (min-width: 1024px) {
+  .not-found-shell {
+    grid-template-columns: minmax(0, 1.05fr) minmax(0, 0.95fr);
+  }
+
+  .dot-404 {
+    aspect-ratio: 16 / 10;
+  }
+}

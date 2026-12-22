@@ -1,0 +1,104 @@
+/*
+ * Monochrome design system.
+ *
+ * 2026-09-24 owner request: a premium black-and-white theme with Geist
+ * typography, glass (backdrop) surfaces, layered shadows, and smoother
+ * motion. This supersedes the violet "signal" accents and the blue-tinted
+ * grays of the first pass; AGENTS.md "Visual system" records the change.
+ * The page canvas stays pure white per the 2026-09-06 request.
+ *
+ * Measured WCAG 2.x contrast for the text pairs in use:
+ *   ink/paper 19.8, muted/paper 7.8, muted/surface 7.5, graphite/paper 4.7,
+ *   white/night 19.8, mist/night 13.3, fog/night 7.8, fog/night-raised 7.4.
+ * Restricted: graphite/night 4.2 (large text or non-text UI only);
+ * line and line-strong are non-text UI only.
+ */
+@theme {
+  --color-paper: #ffffff;
+  --color-white: #ffffff;
+  --color-ink: #0a0a0a;
+  --color-ink-soft: #1c1c1c;
+  --color-surface: #fafafa;
+  --color-surface-2: #f4f4f4;
+  --color-line: #ebebeb;
+  --color-line-strong: #d9d9d9;
+  --color-graphite: #737373;
+  --color-muted: #525252;
+  --color-night: #0a0a0a;
+  --color-night-raised: #131313;
+  --color-night-surface: #1a1a1a;
+  --color-night-line: #262626;
+  --color-fog: #a3a3a3;
+  --color-mist: #d4d4d4;
+}
+
+@theme inline {
+  --font-sans: var(--font-geist), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+}
+
+:root {
+  color-scheme: light;
+
+  --header-height: 5rem;
+  --shell: min(100% - clamp(2.5rem, 8vw, 8rem), 80rem);
+  --space-section: clamp(6.5rem, 11vw, 10.5rem);
+
+  /* Fluid type scale. */
+  --text-display: clamp(3rem, 1.9rem + 4.1vw, 5.625rem);
+  --text-section: clamp(2.625rem, 1.75rem + 3.4vw, 4.75rem);
+  --text-title: clamp(2.5rem, 1.7rem + 2.8vw, 4.25rem);
+  --text-lede: clamp(1.0625rem, 1rem + 0.3vw, 1.25rem);
+
+  --radius-pill: 999px;
+  --radius-sm: 10px;
+  --radius-md: 16px;
+  --radius-lg: 24px;
+  --radius-xl: 32px;
+
+  /* Layered shadows: a tight contact shadow plus progressively softer ambience. */
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.05);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 8px -2px rgb(0 0 0 / 0.07);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.04), 0 6px 16px -4px rgb(0 0 0 / 0.08),
+    0 16px 32px -12px rgb(0 0 0 / 0.1);
+  --shadow-lg: 0 2px 4px rgb(0 0 0 / 0.03), 0 12px 28px -8px rgb(0 0 0 / 0.12),
+    0 36px 72px -20px rgb(0 0 0 / 0.16);
+  --shadow-xl: 0 4px 10px rgb(0 0 0 / 0.04), 0 28px 56px -14px rgb(0 0 0 / 0.2),
+    0 72px 128px -32px rgb(0 0 0 / 0.24);
+  --highlight-top: inset 0 1px 0 rgb(255 255 255 / 0.14);
+
+  /* Glass: translucent fill, hairline edge, blurred and saturated backdrop. */
+  --glass-bg: rgb(255 255 255 / 0.72);
+  --glass-bg-strong: rgb(255 255 255 / 0.86);
+  --glass-border: rgb(0 0 0 / 0.08);
+  --glass-blur: blur(18px) saturate(1.8);
+  --glass-night-bg: rgb(28 28 28 / 0.62);
+  --glass-night-border: rgb(255 255 255 / 0.1);
+
+  --focus-ring: var(--color-ink);
+
+  /* Semantic roles that the dark color mode remaps (see "Dark mode"). */
+  --color-on-ink: #ffffff; /* text and icons on an ink fill */
+  --color-on-light: #0a0a0a; /* text on white controls; never remapped */
+  --color-raised: #ffffff; /* cards lifted off the page */
+  --edge-light: rgb(255 255 255 / 0.9); /* top-edge highlight on raised fills */
+  --tint-ring: rgb(0 0 0 / 0.07); /* soft halo around solid status dots */
+  --hero-glow: #efefef;
+  --hero-glow-soft: #f6f6f6;
+  --grid-line: rgb(0 0 0 / 0.045);
+  --dot-idle: #dedede;
+
+  --ease-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --ease-out-expo: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-press: cubic-bezier(0.25, 0.46, 0.45, 0.94);
+  --dur-press: 120ms;
+  --dur-fast: 180ms;
+  --dur-base: 280ms;
+  --dur-slow: 520ms;
+
+  --z-header: 50;
+  --z-menu: 60;
+  --z-modal: 80;
+  --z-skip: 100;
+}

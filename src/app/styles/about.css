@@ -1,0 +1,93 @@
+/* ---- About ------------------------------------------------------------------ */
+
+.about-shell {
+  display: grid;
+  gap: clamp(1.75rem, 3.5vw, 2.75rem);
+}
+
+.about-statement {
+  max-width: 30ch;
+  font-size: clamp(1.875rem, 1.05rem + 3.1vw, 3.75rem);
+  font-weight: 500;
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+/* Words stand up and ink in with scroll (ScrollInk scrubs --ink from 0 to 1).
+   Each word moves over a five-word window that trails the scroll position;
+   with --ink unset (no JavaScript, reduced motion) every word is at rest. The
+   faintest step keeps 3:1 contrast, the minimum for large text, in both modes. */
+.ink-word {
+  --in: clamp(0, calc((var(--ink, 1) * (var(--n) + 5) - var(--w)) / 5), 1);
+  display: inline-block;
+  white-space: nowrap; /* never split a compound at its hyphen */
+  opacity: calc(0.46 + 0.54 * var(--in));
+  transform: perspective(9em) translateY(calc((1 - var(--in)) * 0.18em))
+    rotateX(calc((1 - var(--in)) * -58deg));
+  transform-origin: 50% 100%;
+}
+
+/* Large screens hold the statement still while it is read. Same range as
+   PINNED_QUERY in ScrollInk. */
+@media (min-width: 1024px) and (min-height: 640px) and (prefers-reduced-motion: no-preference) {
+  html.js .about-section {
+    min-height: 200svh;
+  }
+
+  html.js .about-shell {
+    position: sticky;
+    top: 0;
+    align-content: center;
+    min-height: 100svh;
+    padding-block: calc(var(--header-height) + 1rem) 2rem;
+  }
+
+  html.js .about-statement {
+    font-size: clamp(2.25rem, min(1.05rem + 3.4vw, 7.3svh), 4.5rem);
+    line-height: 1.08;
+  }
+}
+
+.about-now p {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.375rem 0.75rem;
+  color: var(--color-muted);
+  font-size: 0.9375rem;
+  line-height: 1.5;
+}
+
+.about-now-label {
+  color: var(--color-ink);
+  font-weight: 500;
+}
+
+/* Live dot for the current role: ink fill, a soft halo, and the same slow
+   pulse while its section is on screen. */
+.now-dot {
+  position: relative;
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--color-ink);
+  box-shadow: 0 0 0 4px var(--tint-ring);
+}
+
+.now-dot::after {
+  position: absolute;
+  inset: -1px;
+  border: 1px solid var(--color-ink);
+  border-radius: 50%;
+  content: "";
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Off-screen loops still cost a style pass per frame, so the pulses wait
+     for their section to arrive. */
+  [data-revealed] .now-dot::after {
+    animation: marker-pulse 2.6s var(--ease-out) infinite;
+  }
+}

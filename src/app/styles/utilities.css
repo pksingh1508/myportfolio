@@ -1,0 +1,112 @@
+/* ---- Utilities ----------------------------------------------------------- */
+
+.shell {
+  width: var(--shell);
+  margin-inline: auto;
+}
+
+.display {
+  font-size: var(--text-display);
+  line-height: 0.95;
+  letter-spacing: -0.05em;
+}
+
+.mono,
+.tnum {
+  font-variant-numeric: tabular-nums;
+}
+
+.mono {
+  font-family: var(--font-geist-mono), ui-monospace, SFMono-Regular, Menlo, monospace;
+  letter-spacing: 0;
+}
+
+.muted {
+  color: var(--color-muted);
+}
+
+.meta {
+  font-size: 0.875rem;
+  line-height: 1.5;
+  color: var(--color-muted);
+}
+
+.lede {
+  font-size: clamp(1.25rem, 1rem + 0.9vw, 1.75rem);
+  line-height: 1.4;
+  letter-spacing: -0.02em;
+}
+
+.no-break {
+  white-space: nowrap;
+}
+
+.flow > * + * {
+  margin-block-start: 1.5rem;
+}
+
+.rule {
+  border: 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  margin: -1px;
+  padding: 0;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Section eyebrow: sentence case with a short leading rule, never tracked caps. */
+.eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0;
+  font-size: 0.875rem;
+  font-weight: 500;
+  line-height: 1.4;
+  letter-spacing: -0.005em;
+  color: var(--color-muted);
+}
+
+.eyebrow::before {
+  flex: 0 0 auto;
+  width: 1.5rem;
+  height: 1px;
+  background: currentColor;
+  content: "";
+  opacity: 0.55;
+}
+
+/* Split-flap decode (DecodeText). The real label keeps the layout and stays
+   in the accessibility tree; the flipping glyphs sit above it, absolutely
+   positioned, so a wider or narrower glyph never shifts anything. */
+.decode {
+  position: relative;
+  display: inline-block;
+}
+
+.decode-glyphs {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  white-space: pre;
+  pointer-events: none;
+}
+
+.decode[data-decoding] > .decode-text {
+  opacity: 0;
+}
+
+/* Tilt: TiltCards writes `rotate` toward the pointer; the card eases there. */
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  [data-tilt] {
+    transition: rotate 500ms var(--ease-out);
+  }
+}

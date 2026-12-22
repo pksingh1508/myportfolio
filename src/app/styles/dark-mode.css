@@ -1,0 +1,138 @@
+/* ---- Dark mode ------------------------------------------------------------- */
+
+/* <html data-mode="dark"> remaps the light palette once; components read the
+   tokens, so most rules need no dark twin. The page becomes ink, text turns
+   near-white, and the dark chapters (selected work, contact panels) step up
+   to a raised charcoal so they still read as their own surfaces. Measured
+   WCAG 2.x contrast: ink/paper 18.1, muted/paper 8.3, graphite/paper 6.1,
+   fog/night 7.4. The header stays in its smoke-glass state throughout (see
+   "Dark chapter underneath"), and buttons use the same inverted variants as the dark
+   chapters. Light values are the defaults; nothing here applies without
+   JavaScript, which keeps the page light. */
+:root[data-mode="dark"] {
+  color-scheme: dark;
+
+  --color-paper: #0a0a0a;
+  --color-ink: #f5f5f5;
+  --color-ink-soft: #e5e5e5;
+  --color-surface: #111111;
+  --color-surface-2: #161616;
+  --color-line: #222222;
+  --color-line-strong: #333333;
+  --color-graphite: #8f8f8f;
+  --color-muted: #a8a8a8;
+  --color-night: #121212;
+  --color-night-raised: #181818;
+  --color-night-surface: #1f1f1f;
+  --color-night-line: #2b2b2b;
+
+  --color-on-ink: #0a0a0a;
+  --color-raised: #141414;
+  --edge-light: rgb(255 255 255 / 0.05);
+  --tint-ring: rgb(255 255 255 / 0.1);
+  --hero-glow: #171717;
+  --hero-glow-soft: #121212;
+  --grid-line: rgb(255 255 255 / 0.05);
+  --dot-idle: #262626;
+
+  --shadow-xs: 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-sm: 0 1px 2px rgb(0 0 0 / 0.5), 0 2px 8px -2px rgb(0 0 0 / 0.5);
+  --shadow-md: 0 1px 2px rgb(0 0 0 / 0.5), 0 6px 16px -4px rgb(0 0 0 / 0.55),
+    0 16px 32px -12px rgb(0 0 0 / 0.6);
+  --shadow-lg: 0 2px 4px rgb(0 0 0 / 0.4), 0 12px 28px -8px rgb(0 0 0 / 0.6),
+    0 36px 72px -20px rgb(0 0 0 / 0.7);
+  --shadow-xl: 0 4px 10px rgb(0 0 0 / 0.4), 0 28px 56px -14px rgb(0 0 0 / 0.7),
+    0 72px 128px -32px rgb(0 0 0 / 0.8);
+
+  --glass-bg: rgb(28 28 28 / 0.62);
+  --glass-bg-strong: rgb(24 24 24 / 0.78);
+  --glass-border: rgb(255 255 255 / 0.1);
+}
+
+/* The 404 dot matrix reads these on every mode change. */
+[data-mode="dark"] .dot-404 {
+  --dot-idle-tone: 38;
+  --dot-lit-tone: 150;
+}
+
+/* The scrim tints dark in dark mode whatever sits underneath; there are no
+   white margins to smear. */
+[data-mode="dark"] .site-header::before {
+  background-color: rgb(10 10 10 / 0.72);
+}
+
+/* Dark panels on a dark page: a hairline edge keeps their outline. */
+[data-mode="dark"] .project-cta {
+  box-shadow: inset 0 0 0 1px var(--color-night-line), var(--shadow-lg);
+}
+
+[data-mode="dark"] .finale-bg {
+  box-shadow: inset 0 1px 0 var(--color-night-line);
+}
+
+[data-mode="dark"] .night-bg {
+  box-shadow:
+    inset 0 1px 0 var(--color-night-line),
+    inset 0 -1px 0 var(--color-night-line);
+}
+
+
+/* Case-study screenshots keep their own colors; only the chrome turns dark. */
+[data-mode="dark"] .project-media .art-window-bar {
+  border-bottom-color: var(--color-line);
+  background: var(--color-surface-2);
+}
+
+[data-mode="dark"] .project-media .art-window-bar i {
+  background: #3a3a3a;
+}
+
+/* Switching modes. ThemeToggle wraps the swap in a view transition and
+   grows the new theme as a circle from the button (WAAPI on the new root
+   snapshot); here the default cross-fade is switched off and the header
+   joins the page snapshot so it is revealed with everything else. The
+   toggle itself stays live on top, so its icon morph plays during the
+   wipe. Without view transitions, colors cross-fade instead
+   (data-theme-fade), with explicit properties only. */
+:root[data-theme-switch]::view-transition-old(root),
+:root[data-theme-switch]::view-transition-new(root) {
+  animation: none;
+  mix-blend-mode: normal;
+}
+
+:root[data-theme-switch] .site-header {
+  view-transition-name: none !important;
+}
+
+:root[data-theme-switch] .theme-toggle {
+  view-transition-name: theme-toggle;
+}
+
+:root[data-theme-switch]::view-transition-group(theme-toggle) {
+  z-index: 101;
+  animation: none;
+}
+
+:root[data-theme-switch]::view-transition-old(theme-toggle) {
+  display: none;
+}
+
+:root[data-theme-switch]::view-transition-new(theme-toggle) {
+  animation: none;
+}
+
+:root[data-theme-fade],
+:root[data-theme-fade] *,
+:root[data-theme-fade] *::before,
+:root[data-theme-fade] *::after {
+  transition:
+    background-color 420ms var(--ease-out),
+    border-color 420ms var(--ease-out),
+    color 420ms var(--ease-out),
+    fill 420ms var(--ease-out),
+    stroke 420ms var(--ease-out),
+    box-shadow 420ms var(--ease-out),
+    text-decoration-color 420ms var(--ease-out),
+    transform 600ms var(--ease-out-expo),
+    opacity 300ms var(--ease-out) !important;
+}

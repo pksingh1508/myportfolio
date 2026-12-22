@@ -1,0 +1,229 @@
+/* ---- Project modal ---------------------------------------------------------- */
+
+/* The intercepted /work/[slug] route over the homepage (ProjectModal): a
+   sheet that rises from the bottom edge on phones and a centered panel on
+   larger screens. It scrolls inside itself while the page stays locked;
+   the stable gutter keeps the page from shifting when its scrollbar goes.
+   Scrim and panel are separate fixed layers (no shared wrapper), so each
+   is its own view-transition boundary. */
+html[data-modal-open] {
+  overflow: hidden;
+  scrollbar-gutter: stable;
+}
+
+.project-modal-scrim {
+  position: fixed;
+  inset: 0;
+  z-index: var(--z-modal);
+  background: rgb(10 10 10 / 0.55);
+}
+
+.project-modal-panel {
+  --modal-gap: max(0.75rem, env(safe-area-inset-top));
+  position: fixed;
+  inset: var(--modal-gap) 0 0;
+  z-index: var(--z-modal);
+  overflow: hidden;
+  border-radius: 24px 24px 0 0;
+  background: var(--color-paper);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-xl);
+  outline: none;
+}
+
+.project-modal-scroll {
+  height: 100%;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding:
+    clamp(4.5rem, 9vw, 6rem)
+    clamp(1.25rem, 5vw, 4rem)
+    calc(clamp(2.5rem, 6vw, 4.5rem) + env(safe-area-inset-bottom));
+}
+
+.project-modal-close {
+  position: absolute;
+  top: clamp(0.875rem, 2vw, 1.25rem);
+  right: clamp(0.875rem, 2vw, 1.25rem);
+  z-index: 2;
+  display: grid;
+  place-items: center;
+  width: 2.75rem;
+  height: 2.75rem;
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-pill);
+  background: var(--glass-bg-strong);
+  color: var(--color-ink);
+  box-shadow: var(--shadow-sm);
+  cursor: pointer;
+  -webkit-backdrop-filter: var(--glass-blur);
+  backdrop-filter: var(--glass-blur);
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-base) var(--ease-out);
+}
+
+.project-modal-close .icon {
+  width: 1.125rem;
+  height: 1.125rem;
+}
+
+.project-modal-close:active {
+  transform: scale(0.94);
+  transition-duration: var(--dur-press);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .project-modal-close:hover {
+    background: var(--color-raised);
+    transform: rotate(90deg);
+  }
+}
+
+@media (min-width: 768px) {
+  .project-modal-panel {
+    --modal-gap: clamp(1rem, 2.5vw, 1.75rem);
+    inset: var(--modal-gap);
+    width: min(100% - 2 * var(--modal-gap), 72rem);
+    margin-inline: auto;
+    border-radius: 28px;
+  }
+}
+
+[data-mode="dark"] .project-modal-scrim {
+  background: rgb(0 0 0 / 0.7);
+}
+
+[data-mode="dark"] .project-modal-panel {
+  box-shadow: inset 0 0 0 1px var(--color-line), var(--shadow-xl);
+}
+
+/* Sheet content: identity, the landing frame, facts, links, then the same
+   case-study sections as the project page. */
+.sheet-head {
+  display: grid;
+  justify-items: start;
+  gap: 1.125rem;
+}
+
+.sheet-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem 0.75rem;
+  color: var(--color-muted);
+  font-size: 0.8125rem;
+  font-weight: 500;
+}
+
+.sheet-category {
+  padding: 0.25rem 0.625rem;
+  border: 1px solid var(--color-line-strong);
+  border-radius: 6px;
+  color: var(--color-ink);
+}
+
+.sheet-meta .sheet-category ~ span:not(.sheet-category)::before {
+  display: inline-block;
+  width: 3px;
+  height: 3px;
+  margin-inline-end: 0.75rem;
+  border-radius: 50%;
+  background: currentColor;
+  content: "";
+  vertical-align: middle;
+  opacity: 0.7;
+}
+
+.sheet-meta .sheet-category + span::before {
+  display: none;
+}
+
+.sheet-head h2 {
+  max-width: 14ch;
+  font-size: clamp(2.5rem, 1.5rem + 4vw, 5.25rem);
+  line-height: 0.95;
+  letter-spacing: -0.055em;
+}
+
+.sheet-head .lede {
+  max-width: 42ch;
+  color: var(--color-muted);
+}
+
+.sheet-stage {
+  margin-block-start: clamp(1.75rem, 4vw, 3rem);
+  border-radius: 20px;
+  box-shadow: var(--shadow-lg);
+}
+
+.sheet-shot,
+.sheet-shot .stack-frame {
+  border-radius: 20px;
+}
+
+.sheet .project-facts {
+  margin-block-start: clamp(1.75rem, 4vw, 3rem);
+}
+
+.sheet-actions {
+  margin-block: 1.5rem 0;
+}
+
+.sheet-media {
+  margin-block-start: clamp(1.75rem, 4vw, 3rem);
+}
+
+.sheet .case-section:first-of-type {
+  margin-block-start: clamp(2rem, 5vw, 3.5rem);
+}
+
+/* The sheet ends by offering the next project, not a dead end. */
+.sheet-next {
+  border-top: 1px solid var(--color-line);
+}
+
+.sheet-next-link {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 0.5rem 1.5rem;
+  padding-block: clamp(1.75rem, 4vw, 2.75rem) 0;
+  text-decoration: none;
+}
+
+.sheet-next-link .project-nav-label {
+  grid-column: 1 / -1;
+}
+
+.sheet-next-title {
+  font-size: clamp(1.75rem, 1.2rem + 2.4vw, 3.25rem);
+  font-weight: 600;
+  line-height: 1.05;
+  letter-spacing: -0.045em;
+  transition: transform var(--dur-slow) var(--ease-out);
+}
+
+.sheet-next-link .link-arrow {
+  width: clamp(1.5rem, 1.2rem + 1vw, 2.25rem);
+  height: clamp(1.5rem, 1.2rem + 1vw, 2.25rem);
+}
+
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .sheet-next-link:hover .sheet-next-title {
+    transform: translateX(0.5rem);
+  }
+}
+
+/* Without View Transitions the panel still rises in. */
+@supports not (view-transition-class: none) {
+  @media (prefers-reduced-motion: no-preference) {
+    .project-modal-scrim {
+      animation: modal-fade 360ms var(--ease-out) both;
+    }
+
+    .project-modal-panel {
+      animation: modal-panel-rise 620ms var(--ease-out-expo) both;
+    }
+  }
+}

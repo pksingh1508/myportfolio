@@ -16,7 +16,7 @@ type RevealProps = {
 /**
  * One-shot entrance for a block that arrives by scrolling. The server HTML
  * is complete and readable; CSS owns the pose and the motion (see "One-shot
- * scroll reveals" in globals.css) and this island only flips
+ * scroll reveals" in src/app/styles) and this island only flips
  * `data-revealed` once the block enters the viewport. Reduced motion, no
  * JavaScript, and failed hydration all leave the content visible.
  */

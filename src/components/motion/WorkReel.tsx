@@ -12,7 +12,7 @@ type WorkReelProps = {
   readonly children: ReactNode;
 };
 
-/** Same range as "The reel" in globals.css; outside it the cards are a list. */
+/** Same range as "The reel" in src/app/styles; outside it the cards are a list. */
 const REEL_QUERY = "(min-height: 600px) and (prefers-reduced-motion: no-preference)";
 /** Seconds the strip takes to catch up with the scroll, a drag, and a glide. */
 const SCROLL_TIME = 0.16;

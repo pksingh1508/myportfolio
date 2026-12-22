@@ -1,7 +1,7 @@
 /**
  * Color-mode vocabulary shared by the root layout's pre-paint script and the
  * ThemeToggle island. The mode lives on <html data-mode>; CSS remaps the
- * palette tokens from it (see "Dark mode" in globals.css).
+ * palette tokens from it (see "Dark mode" in src/app/styles).
  *
  * A stored choice wins; without one the page follows the system preference,
  * including live changes. Without JavaScript the page stays light.

@@ -1,0 +1,43 @@
+/* ---- Preferences ------------------------------------------------------------ */
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 3px solid Highlight;
+  }
+
+  .btn,
+  .desktop-nav-list,
+  .menu-trigger,
+  .brand-mark {
+    border: 1px solid ButtonText;
+  }
+
+  .footer-giant,
+  .hero-section::after,
+  .companion,
+  .night-bg::after,
+  .finale-bg::after,
+  .project-cta::after,
+  .panel-spot,
+  .art-glare {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-group(*),
+  ::view-transition-old(*),
+  ::view-transition-new(*) {
+    animation-duration: 0s !important;
+    animation-delay: 0s !important;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

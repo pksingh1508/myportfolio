@@ -1,0 +1,46 @@
+/* ---- Section headings ---------------------------------------------------- */
+
+.section-grid {
+  display: grid;
+  gap: clamp(2.5rem, 6vw, 4.5rem);
+}
+
+.section-heading {
+  display: grid;
+  align-content: start;
+  gap: 1.25rem;
+  max-width: 30rem;
+}
+
+.section-heading h2 {
+  margin-block-start: 0.25rem;
+}
+
+.section-lede {
+  max-width: 30ch;
+  color: var(--color-muted);
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+@media (min-width: 1024px) {
+  .section-grid {
+    grid-template-columns: minmax(16rem, 0.72fr) minmax(0, 1.65fr);
+    align-items: start;
+  }
+
+  .section-heading {
+    position: sticky;
+    top: calc(var(--header-height) + 2.5rem);
+  }
+}
+
+.row-index {
+  flex: 0 0 auto;
+  min-width: 1.75rem;
+  color: var(--color-graphite);
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 0.75rem;
+  font-weight: 400;
+  letter-spacing: 0;
+}

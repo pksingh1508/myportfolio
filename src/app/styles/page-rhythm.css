@@ -1,0 +1,32 @@
+/* ---- Page rhythm --------------------------------------------------------- */
+
+:where(main) {
+  padding-block: calc(var(--header-height) + 2rem) var(--space-section);
+}
+
+:where(main) > * + * {
+  margin-block-start: var(--space-section);
+}
+
+[id] {
+  scroll-margin-top: calc(var(--header-height) + 1rem);
+}
+
+.skip-link {
+  position: absolute;
+  top: -100%;
+  left: 1rem;
+  z-index: var(--z-skip);
+  padding: 0.75rem 1.25rem;
+  border-radius: var(--radius-pill);
+  background: var(--color-ink);
+  color: var(--color-on-ink);
+  font-weight: 500;
+  text-decoration: none;
+  box-shadow: var(--shadow-lg);
+}
+
+.skip-link:focus-visible {
+  top: 1rem;
+  outline-color: var(--color-ink);
+}

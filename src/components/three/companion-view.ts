@@ -42,7 +42,7 @@ type Station = {
   readonly lean: number;
   /** Where the change to it runs, if not in the usual band. */
   readonly band?: readonly [start: number, end: number];
-  /** Set in the text color, so it turns light in dark mode. */
+  /** Tones swapped: a shape drawn dark on light becomes light on dark. */
   readonly ink?: boolean;
   /** Sits on a dark panel in both color modes. */
   readonly night?: boolean;
@@ -59,7 +59,7 @@ const STATIONS: readonly Station[] = [
   { from: "#experience", slots: ['[data-companion-slot="experience"]'], shape: "staircase", lean: 1, pose: (t) => [0.34, t * 9, 0] },
   { from: "#education", slots: ['[data-companion-slot="education"]'], shape: "cap", lean: 1, pose: (t) => [0.42, -1.5 + t * 1.9, 0.06] },
   { from: "#contact", slots: [".finale-bubble"], shape: "bubble", lean: 0.12, night: true, band: [0.6, 0.2], pose: () => [0, 0, 0] },
-  { from: ".site-footer", slots: ['[data-companion-slot="footer"]'], shape: "monogram", lean: 1, band: [0.55, 0.25], ink: true, pose: (t) => [0.12, -1.7 + t * 2.4, 0] },
+  { from: ".site-footer", slots: ['[data-companion-slot="footer"]'], shape: "monogram", lean: 1, band: [0.55, 0.25], night: true, ink: true, pose: (t) => [0.12, -1.7 + t * 2.4, 0] },
 ];
 
 /** A change of shape runs while the next section's top crosses this band. */
@@ -200,7 +200,7 @@ export async function createCompanionView(
       return { x: box.left + box.width / 2, y: box.top + box.height / 2, half, shape: stop.built.shape };
     };
     const toneOf = (stop: Stop, shape: CompanionShape, k: number) =>
-      stop.ink && mode === "dark" ? 1 - shape.tone[k] : shape.tone[k];
+      stop.ink ? 1 - shape.tone[k] : shape.tone[k];
     const travelOf = (stop: Stop) => {
       const box = stop.anchor.getBoundingClientRect();
       return clamp01((height - box.top) / (height + box.height));

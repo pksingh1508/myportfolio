@@ -19,7 +19,7 @@ type SharedShotProps = {
 /**
  * Shared-element morph for a project's browser-framed shot: the selected-work
  * frame grows into the project modal's frame, or into the case-study hero
- * frame (CSS: "Shared project shot" in globals.css). The case-study page
+ * frame (CSS: "Shared project shot" in src/app/styles). The case-study page
  * morphs only for navigations tagged PROJECT_OPEN; every other transition
  * leaves its shot inside the normal page cross-fade, and browsers without the
  * View Transitions API simply navigate.

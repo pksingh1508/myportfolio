@@ -5,7 +5,7 @@ import DotMatrix404 from "../components/motion/DotMatrix404";
 import PageTransition from "../components/motion/PageTransition";
 import SmartLink from "../components/ui/SmartLink";
 
-/** Stagger slot for the CSS page-load entrance (see `.intro` in globals.css). */
+/** Stagger slot for the CSS page-load entrance (see `.intro` in src/app/styles). */
 const step = (index: number) => ({ "--i": index }) as CSSProperties;
 
 export default function NotFound() {
