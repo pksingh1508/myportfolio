@@ -34,23 +34,6 @@
   content: "";
 }
 
-/* Light from the pointer. Dodging leaves the near-black ground dark and lifts
-   the letters, as if they were raised out of it. */
-.footer-light {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: radial-gradient(32rem circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.66), transparent 70%);
-  mix-blend-mode: color-dodge;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 700ms var(--ease-out);
-}
-
-.footer-light[data-active] {
-  opacity: 1;
-}
-
 .footer-top {
   display: grid;
   gap: 3rem;
@@ -68,10 +51,6 @@
   font-weight: 500;
   line-height: 1.35;
   letter-spacing: -0.03em;
-}
-
-.footer-actions {
-  margin-block-start: 2rem;
 }
 
 .footer-columns {
@@ -198,8 +177,8 @@
   }
 
   .footer-giant[data-revealed] .footer-letter-glyph {
-    animation: letter-rise 1400ms var(--ease-out-expo) backwards;
-    animation-delay: calc(80ms + var(--i, 0) * 85ms);
+    animation: letter-rise 1000ms var(--ease-out-expo) backwards;
+    animation-delay: calc(60ms + var(--i, 0) * 64ms);
   }
 }
 

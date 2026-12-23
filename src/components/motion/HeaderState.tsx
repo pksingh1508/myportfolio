@@ -88,7 +88,7 @@ export default function HeaderState({ children }: HeaderStateProps) {
         navAnim.current?.cancel();
         const anim = nav.animate(
           [{ transform: `translateX(${dx}px)` }, { transform: "translateX(0px)" }],
-          { duration: 620, easing: "cubic-bezier(.16, 1, .3, 1)" },
+          { duration: 350, easing: "cubic-bezier(.16, 1, .3, 1)" },
         );
         navAnim.current = anim;
         anim.onfinish = () => {

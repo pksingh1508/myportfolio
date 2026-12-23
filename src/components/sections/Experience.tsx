@@ -46,7 +46,7 @@ export default function Experience() {
                         return (
                         <li key={highlight}>
                           <span className="timeline-node" aria-hidden="true" />
-                          <div className="timeline-card" data-tilt="">
+                          <div className="timeline-card" data-tilt="2">
                             {figure ? (
                               // Said again in the sentence beside it.
                               <span className="timeline-figure" aria-hidden="true">

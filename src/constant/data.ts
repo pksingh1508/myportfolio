@@ -96,9 +96,9 @@ export const portfolioData = {
     roles: ["Software Engineer", "Full-stack Developer", "Mobile Developer"],
     headline: "I build dependable products for web and mobile.",
     shortBio:
-      "Software development engineer experienced in full-stack platforms, cross-platform mobile applications, real-time call operations, performance optimization, SEO, and production deployment.",
+      "I work on both sides of the screen. Sometimes that means making a meal easier to log. Sometimes it means tuning the SQL behind a call dashboard.",
     heroDescription:
-      "From the first interaction to the systems behind it. Full-stack platforms, mobile applications, and the details that make them work better.",
+      "I build web platforms and mobile apps, from the first interaction to the systems behind it.",
     email: "pawankumarlearner@gmail.com",
     phone: {
       display: "+91 72759 96676",
@@ -271,6 +271,55 @@ export const portfolioData = {
 
   projects: [
     {
+      slug: "eu-career-serwis",
+      title: "EU Career Serwis",
+      category: "Full-stack web",
+      status: "Live",
+      date: "2025-07",
+      dateLabel: "Jul 2025 – Dec 2025",
+      role: "Freelance Software Development Engineer",
+      summary:
+        "A full-stack immigration and employment platform connecting candidates with legal non-skilled jobs across Europe.",
+      techStack: [
+        "Next.js",
+        "TypeScript",
+        "Tailwind CSS",
+        "Strapi CMS",
+        "Bigin CRM",
+      ],
+      highlights: [
+        "Built and deployed the platform for more than 1,000 monthly visitors across more than 10 European countries.",
+        "Connected Strapi CMS and Bigin CRM to scale content and automate lead capture.",
+        "Implemented SSR, structured data, and keyword optimization for organic discovery.",
+        "Optimized the responsive interface to achieve a 95+ Lighthouse performance score.",
+      ],
+      metrics: [
+        { value: "1,000+", label: "monthly visitors" },
+        { value: "60%", label: "more efficient lead management" },
+        { value: "10+", label: "European countries" },
+        { value: "45%", label: "organic traffic growth in two months" },
+        { value: "95+", label: "Lighthouse performance score" },
+      ],
+      links: [
+        {
+          label: "Visit EU Career Serwis",
+          href: "http://www.eucareerserwis.pl",
+          kind: "live",
+          external: true,
+        },
+      ],
+      featured: true,
+      media: [
+        {
+          type: "image",
+          src: projectImages.eucareerserwis,
+          width: 3208,
+          height: 1912,
+          alt: "EU Career Serwis homepage screenshot",
+        },
+      ],
+    },
+    {
       slug: "dhh-health-fitness",
       title: "DHH Fitness",
       category: "Mobile application",
@@ -340,102 +389,39 @@ export const portfolioData = {
       },
     },
     {
-      slug: "mj-movie-journal",
-      title: "MJ — Movie Journal",
-      category: "Mobile application",
-      status: "In development",
-      date: "2026-10",
-      dateLabel: "2026 · Ongoing",
-      role: "Mobile developer · Personal project",
+      slug: "crm-lead-management",
+      title: "CRM – Lead Management",
+      category: "Full-stack web",
+      status: "Live",
+      date: "2026-01",
+      dateLabel: "2026",
+      role: "Full-stack Developer",
       summary:
-        "A personal movie journal for iOS and Android to discover films, plan movie nights, and preserve the memories of every viewing.",
+        "A private CRM for lead management with team workspaces, role-based access, and reusable email templates for outreach.",
       techStack: [
-        "React Native", "Expo", "TypeScript", "Convex", "Better Auth", "TMDB",
-        "Cloudflare R2", "RevenueCat", "Expo Widgets", "Reanimated",
+        "Next.js",
+        "React",
+        "TypeScript",
+        "Tailwind CSS",
+        "Supabase",
+        "Resend",
       ],
       highlights: [
-        "Built a viewing-based journal where every rewatch keeps its own rating, notes, companions, photos, and ticket stubs.",
-        "Connected TMDB discovery, watchlists, custom and automatic collections, and rules-based Watch Tonight recommendations with reasons for each pick.",
-        "Implemented real-time movie-night plans, friend invitations, nominations, voting, and marathon schedules with Convex.",
-        "Added private-by-default sharing controls and spoiler-safe notes that unlock after the viewer logs the film.",
-        "Created On this day memories, movie capsules, recaps, taste insights, import and export, and iPhone widgets.",
+        "Connected a Google Workspace mailbox in one click for outbound mail.",
+        "Created teams and assigned a workspace email to each team member for sending mail to leads.",
+        "Separated admin and team access so each role sees only what it needs.",
+        "Added an editor for email templates the team reuses for outreach.",
       ],
       metrics: [],
       links: [],
       featured: true,
-      media: [],
-      artwork: {
-        icon: {
-          src: "/images/project/mj-icon.png",
-          width: 1024,
-          height: 1024,
-          alt: "MJ Movie Journal app icon",
-        },
-        tagline: "Plan. Watch. Remember.",
-      },
-      caseStudy: {
-        context:
-          "MJ treats a movie and a viewing as different things. A film can be watched many times, with different people and different reactions. Each journal entry preserves that occasion, connecting discovery and planning to a personal history of movie nights.",
-        constraints: [
-          "A rewatch must add a new memory rather than overwrite an earlier viewing. Ratings, dates, notes, and companions belong to each journal entry.",
-          "Sharing needs explicit privacy controls. Friends can only see the categories shared with them, and written reactions stay hidden until they have logged the movie themselves.",
-          "Recommendations need understandable reasons. Watch Tonight uses journal history, available time, mood, and exclusions through rules rather than an AI model.",
-        ],
-        implementation: [
-          "Expo Router organizes the React Native app. Convex stores journal entries, movie snapshots, watchlists, collections, friendships, and plans, with server functions and real-time updates for group coordination.",
-          "TMDB supplies movie discovery and metadata. Better Auth handles sign-in, Cloudflare R2 holds private photos, and RevenueCat supports the subscription integration.",
-          "The backend separates viewing records from movie state and enforces ownership and friendship checks. Memories, capsules, recaps, and taste profiles build on that journal, while calendar integration and iPhone widgets bring upcoming plans outside the app.",
-        ],
-        outcome:
-          "The repository implements the core journal and planning loop alongside memories, social coordination, insights, and data portability, with backend tests for these features. MJ is in active development and is not yet released on the App Store or Google Play.",
-      },
-    },
-    {
-      slug: "eu-career-serwis",
-      title: "EU Career Serwis",
-      category: "Full-stack web",
-      status: "Live",
-      date: "2025-07",
-      dateLabel: "Jul 2025 – Dec 2025",
-      role: "Freelance Software Development Engineer",
-      summary:
-        "A full-stack immigration and employment platform connecting candidates with legal non-skilled jobs across Europe.",
-      techStack: [
-        "Next.js",
-        "TypeScript",
-        "Tailwind CSS",
-        "Strapi CMS",
-        "Bigin CRM",
-      ],
-      highlights: [
-        "Built and deployed the platform for more than 1,000 monthly visitors across more than 10 European countries.",
-        "Connected Strapi CMS and Bigin CRM to scale content and automate lead capture.",
-        "Implemented SSR, structured data, and keyword optimization for organic discovery.",
-        "Optimized the responsive interface to achieve a 95+ Lighthouse performance score.",
-      ],
-      metrics: [
-        { value: "1,000+", label: "monthly visitors" },
-        { value: "10+", label: "European countries" },
-        { value: "60%", label: "more efficient lead management" },
-        { value: "45%", label: "organic traffic growth in two months" },
-        { value: "95+", label: "Lighthouse performance score" },
-      ],
-      links: [
-        {
-          label: "Visit EU Career Serwis",
-          href: "http://www.eucareerserwis.pl",
-          kind: "live",
-          external: true,
-        },
-      ],
-      featured: true,
       media: [
         {
           type: "image",
-          src: projectImages.eucareerserwis,
-          width: 3208,
-          height: 1912,
-          alt: "EU Career Serwis homepage screenshot",
+          src: projectImages.eucrm,
+          width: 3420,
+          height: 1914,
+          alt: "CRM lead management dashboard screenshot",
         },
       ],
     },
@@ -587,41 +573,55 @@ export const portfolioData = {
       ],
     },
     {
-      slug: "crm-lead-management",
-      title: "CRM – Lead Management",
-      category: "Full-stack web",
-      status: "Live",
-      date: "2026-01",
-      dateLabel: "2026",
-      role: "Full-stack Developer",
+      slug: "mj-movie-journal",
+      title: "MJ — Movie Journal",
+      category: "Mobile application",
+      status: "In development",
+      date: "2026-10",
+      dateLabel: "2026 · Ongoing",
+      role: "Mobile developer · Personal project",
       summary:
-        "A private CRM for lead management with team workspaces, role-based access, and reusable email templates for outreach.",
+        "A personal movie journal for iOS and Android to discover films, plan movie nights, and preserve the memories of every viewing.",
       techStack: [
-        "Next.js",
-        "React",
-        "TypeScript",
-        "Tailwind CSS",
-        "Supabase",
-        "Resend",
+        "React Native", "Expo", "TypeScript", "Convex", "Better Auth", "TMDB",
+        "Cloudflare R2", "RevenueCat", "Expo Widgets", "Reanimated",
       ],
       highlights: [
-        "Connected a Google Workspace mailbox in one click for outbound mail.",
-        "Created teams and assigned a workspace email to each team member for sending mail to leads.",
-        "Separated admin and team access so each role sees only what it needs.",
-        "Added an editor for email templates the team reuses for outreach.",
+        "Built a viewing-based journal where every rewatch keeps its own rating, notes, companions, photos, and ticket stubs.",
+        "Connected TMDB discovery, watchlists, custom and automatic collections, and rules-based Watch Tonight recommendations with reasons for each pick.",
+        "Implemented real-time movie-night plans, friend invitations, nominations, voting, and marathon schedules with Convex.",
+        "Added private-by-default sharing controls and spoiler-safe notes that unlock after the viewer logs the film.",
+        "Created On this day memories, movie capsules, recaps, taste insights, import and export, and iPhone widgets.",
       ],
       metrics: [],
       links: [],
       featured: true,
-      media: [
-        {
-          type: "image",
-          src: projectImages.eucrm,
-          width: 3420,
-          height: 1914,
-          alt: "CRM lead management dashboard screenshot",
+      media: [],
+      artwork: {
+        icon: {
+          src: "/images/project/mj-icon.png",
+          width: 1024,
+          height: 1024,
+          alt: "MJ Movie Journal app icon",
         },
-      ],
+        tagline: "Plan. Watch. Remember.",
+      },
+      caseStudy: {
+        context:
+          "MJ treats a movie and a viewing as different things. A film can be watched many times, with different people and different reactions. Each journal entry preserves that occasion, connecting discovery and planning to a personal history of movie nights.",
+        constraints: [
+          "A rewatch must add a new memory rather than overwrite an earlier viewing. Ratings, dates, notes, and companions belong to each journal entry.",
+          "Sharing needs explicit privacy controls. Friends can only see the categories shared with them, and written reactions stay hidden until they have logged the movie themselves.",
+          "Recommendations need understandable reasons. Watch Tonight uses journal history, available time, mood, and exclusions through rules rather than an AI model.",
+        ],
+        implementation: [
+          "Expo Router organizes the React Native app. Convex stores journal entries, movie snapshots, watchlists, collections, friendships, and plans, with server functions and real-time updates for group coordination.",
+          "TMDB supplies movie discovery and metadata. Better Auth handles sign-in, Cloudflare R2 holds private photos, and RevenueCat supports the subscription integration.",
+          "The backend separates viewing records from movie state and enforces ownership and friendship checks. Memories, capsules, recaps, and taste profiles build on that journal, while calendar integration and iPhone widgets bring upcoming plans outside the app.",
+        ],
+        outcome:
+          "The repository implements the core journal and planning loop alongside memories, social coordination, insights, and data portability, with backend tests for these features. MJ is in active development and is not yet released on the App Store or Google Play.",
+      },
     },
     {
       slug: "invoice-generator",
@@ -707,8 +707,8 @@ export const portfolioData = {
   ],
 
   contact: {
-    heading: "Have a product worth building? Let’s talk.",
-    body: "Reach out to discuss full-stack web platforms, mobile applications, and software engineering opportunities.",
+    heading: "Let’s build something together.",
+    body: "Tell me about your product, your team, or a problem you’re working on.",
     primaryAction: contactLinks.email,
   },
 } as const satisfies PortfolioData;

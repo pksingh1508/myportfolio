@@ -15,11 +15,11 @@ type WorkReelProps = {
 /** Same range as "The reel" in src/app/styles; outside it the cards are a list. */
 const REEL_QUERY = "(min-height: 600px) and (prefers-reduced-motion: no-preference)";
 /** Seconds the strip takes to catch up with the scroll, a drag, and a glide. */
-const SCROLL_TIME = 0.16;
+const SCROLL_TIME = 0.13;
 const DRAG_TIME = 0.045;
-const GLIDE_TIME = 0.24;
+const GLIDE_TIME = 0.21;
 /** The ripple gathers and settles a little behind the movement. */
-const WAVE_TIME = 0.2;
+const WAVE_TIME = 0.16;
 /** Panels per second at which the ripple is most of the way to full height. */
 const WAVE_SPEED = 3.2;
 /** Scrolling has stopped after this long: the nearest project moves to center. */
@@ -101,7 +101,7 @@ export default function WorkReel({ slugs, children }: WorkReelProps) {
       const canvas = document.createElement("canvas");
       const cleanup = new AbortController();
       const { signal } = cleanup;
-      let strip: Strip | null = createStrip(canvas, slots.length, window.innerWidth < 1024 ? 0 : 0.5);
+      let strip: Strip | null = createStrip(canvas, slots.length);
       let geometry: StripGeometry | null = null;
 
       let mode: "scroll" | "drag" | "glide" = "scroll";

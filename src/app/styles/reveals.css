@@ -12,7 +12,7 @@
 
   [data-reveal="self"][data-revealed],
   [data-reveal="stagger"][data-revealed] > * {
-    animation: reveal-rise 1000ms var(--ease-out-expo) backwards;
+    animation: reveal-rise 700ms var(--ease-out-expo) backwards;
     animation-delay: calc(var(--reveal-delay, 0ms) + var(--i, 0) * 90ms);
   }
 }
@@ -23,7 +23,7 @@
   [data-reveal="stagger"][data-revealed] > h2:not(.eyebrow) {
     transform-origin: 50% 100%;
     animation-name: title-rise;
-    animation-duration: 1200ms;
+    animation-duration: 800ms;
   }
 
   [data-reveal][data-revealed] .timeline-points li {

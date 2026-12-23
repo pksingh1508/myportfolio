@@ -5,7 +5,7 @@ import { THEME_COLORS, THEME_STORAGE_KEY, type ColorMode } from "../../lib/theme
 import { readColorMode, useColorMode } from "../../lib/use-color-mode";
 
 /** Reveal length for the circular wipe, in milliseconds. */
-const REVEAL_MS = 720;
+const REVEAL_MS = 540;
 /** Cross-fade length where view transitions are unavailable. */
 const FADE_MS = 420;
 

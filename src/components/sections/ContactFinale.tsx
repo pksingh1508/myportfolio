@@ -43,7 +43,7 @@ export default function ContactFinale() {
                 className="btn btn-primary"
                 arrow
               >
-                Say hello
+                Email me
               </SmartLink>
               <CopyEmail email={profile.email} />
             </div>

@@ -10,14 +10,13 @@ import {
   Quaternion,
   Scene,
   Vector3,
-  WebGLRenderer,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { smoothDamp } from "../../lib/spring";
 import type { ColorMode } from "../../lib/theme";
 import { BLOCKS, SHAPES, type CompanionShape } from "./companion-shapes";
 import { createRatioGuard } from "./ratio-guard";
-import { createStudio } from "./studio";
+import { createRenderer, createStudio, tileSegments } from "./studio";
 
 export type CompanionView = {
   readonly setMode: (mode: ColorMode) => void;
@@ -51,21 +50,21 @@ type Station = {
 const reelPose = (travel: number): Pose => [-0.18, -0.5, -travel * 9];
 
 const STATIONS: readonly Station[] = [
-  { from: ".hero-section", slots: ['[data-companion-slot="hero"]'], shape: "dial", lean: 1, pose: (t) => [-0.2, 0.3, -t * 3.2] },
+  { from: ".hero-section", slots: ['[data-companion-slot="hero"]'], shape: "dial", lean: 0.48, pose: (t) => [-0.2, 0.3, -t * 3.2] },
   { from: "#work", slots: ['[data-companion-slot="work"]'], shape: "filmReel", lean: 1, night: true, pose: reelPose },
   { from: ".work-reel", slots: ['[data-companion-slot="reel"]'], shape: "filmReel", lean: 1, night: true, band: [0.36, 0.02], pose: (t) => reelPose(t * 3) },
   { from: "#skills", slots: ['[data-companion-slot="skills"]', ".keyboard-stage"], shape: "braces", lean: 0.3, pose: (t) => [0, (t - 0.5) * 0.24, 0] },
-  { from: "#about", slots: ['[data-companion-slot="about"]'], shape: "globe", lean: 1, pose: (t) => [0.22, t * 4.6, 0] },
-  { from: "#experience", slots: ['[data-companion-slot="experience"]'], shape: "staircase", lean: 1, pose: (t) => [0.34, t * 9, 0] },
-  { from: "#education", slots: ['[data-companion-slot="education"]'], shape: "cap", lean: 1, pose: (t) => [0.42, -1.5 + t * 1.9, 0.06] },
+  { from: "#about", slots: ['[data-companion-slot="about"]'], shape: "globe", lean: 1, pose: (t) => [0.22, t * 3.4, 0] },
+  { from: "#experience", slots: ['[data-companion-slot="experience"]'], shape: "staircase", lean: 1, pose: (t) => [0.39, t * 6, 0] },
+  { from: "#education", slots: ['[data-companion-slot="education"]'], shape: "cap", lean: 1, pose: (t) => [0.5, -1.15 + t * 1.3, 0.06] },
   { from: "#contact", slots: [".finale-bubble"], shape: "bubble", lean: 0.12, night: true, band: [0.6, 0.2], pose: () => [0, 0, 0] },
-  { from: ".site-footer", slots: ['[data-companion-slot="footer"]'], shape: "monogram", lean: 1, band: [0.55, 0.25], night: true, ink: true, pose: (t) => [0.12, -1.7 + t * 2.4, 0] },
+  { from: ".site-footer", slots: ['[data-companion-slot="footer"]'], shape: "monogram", lean: 1, band: [0.55, 0.25], night: true, ink: true, pose: (t) => [0.08, -1.2 * (1 - smooth(t * 2.4)), 0] },
 ];
 
 /** A change of shape runs while the next section's top crosses this band. */
 const CHANGE_BAND = [0.74, 0.32] as const;
 /** Share of a change by which the last block trails the first. */
-const STAGGER = 0.45;
+const STAGGER = 0.32;
 
 const FOV = 24;
 /** This canvas covers the screen, so it stays below double density there. */
@@ -73,22 +72,22 @@ const LARGE_CANVAS = 700_000;
 const LARGE_RATIO = 1.5;
 const LONGEST_FRAME = 1 / 30;
 
-const MORPH_TIME = 0.2;
-const TURN_TIME = 0.24;
+const MORPH_TIME = 0.17;
+const TURN_TIME = 0.21;
 const LEAN_TIME = 0.4;
 const GROW_TIME = 0.55;
 /** Offsets of single blocks, in pixels: a slightly loose spring. */
 const STIFFNESS = 95;
 const DAMPING = 12.5;
 const HOVER_REACH = 105;
-const HOVER_PUSH = 30;
+const HOVER_PUSH = 20;
 const BURST_SPEED = 1050;
 const CLICK_REACH = 26;
 const INTERACTIVE = "a, button, input, textarea, select, label, summary, [role='button'], .reel-canvas, .site-header, [aria-modal='true']";
 
 const LOOKS = {
-  light: { key: 2.1, rim: 1, environment: 0.95 },
-  dark: { key: 1.7, rim: 2.2, environment: 0.85 },
+  light: { key: 1.8, rim: 0.92, environment: 0.95 },
+  dark: { key: 1.55, rim: 1.9, environment: 0.85 },
 } as const;
 /** Darkest and lightest block, on light and on dark surfaces. */
 const TONES = { light: [0.012, 0.78], dark: [0.09, 0.86] } as const;
@@ -119,13 +118,13 @@ export async function createCompanionView(
   host: HTMLElement,
   options: { readonly mode: ColorMode; readonly onFail: () => void },
 ): Promise<CompanionView> {
-  const renderer = new WebGLRenderer({ antialias: true, alpha: true, powerPreference: "low-power" });
+  const renderer = createRenderer(document.createElement("canvas"), true);
   const canvas = renderer.domElement;
   const abort = new AbortController();
   const { signal } = abort;
   const environment = createStudio(renderer);
-  const geometry = new RoundedBoxGeometry(1, 1, 1, 2, 0.14);
-  const material = new MeshStandardMaterial({ metalness: 0.62, roughness: 0.27, envMap: environment.texture });
+  const geometry = new RoundedBoxGeometry(1, 1, 1, tileSegments(), 0.14);
+  const material = new MeshStandardMaterial({ metalness: 0.58, roughness: 0.41, envMap: environment.texture });
   const mesh = new InstancedMesh(geometry, material, BLOCKS);
   const destroy = () => {
     abort.abort();
@@ -134,7 +133,7 @@ export async function createCompanionView(
     material.dispose();
     environment.dispose();
     renderer.dispose();
-    renderer.forceContextLoss();
+    if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
     canvas.remove();
   };
 
@@ -199,8 +198,13 @@ export async function createCompanionView(
       }
       return { x: box.left + box.width / 2, y: box.top + box.height / 2, half, shape: stop.built.shape };
     };
-    const toneOf = (stop: Stop, shape: CompanionShape, k: number) =>
-      stop.ink ? 1 - shape.tone[k] : shape.tone[k];
+    // Keep framing shapes quieter than the screenshots and contact text.
+    const toneOf = (stop: Stop, shape: CompanionShape, k: number) => {
+      const tone = stop.ink ? 1 - shape.tone[k] : shape.tone[k];
+      if (stop.shape === "filmReel") return tone * 0.55;
+      if (stop.shape === "dial") return mix(0.36, tone, 0.55);
+      return tone;
+    };
     const travelOf = (stop: Stop) => {
       const box = stop.anchor.getBoundingClientRect();
       return clamp01((height - box.top) / (height + box.height));
@@ -295,10 +299,10 @@ export async function createCompanionView(
         const swing = travels ? 0 : Math.sin(t * Math.PI);
         if (swing > 0.001) {
           const angle = noise(k) * Math.PI * 2;
-          const far = swing * (0.16 + 0.34 * noise(k + 500));
+          const far = swing * (0.08 + 0.19 * noise(k + 500));
           point.x += Math.cos(angle) * far;
           point.y += Math.sin(angle) * far;
-          point.z += (noise(k + 900) - 0.5) * swing * 1.1;
+          point.z += (noise(k + 900) - 0.5) * swing * 0.65;
         }
         const born = smooth(grow.value * 1.7 - trail * 0.7);
         point.multiplyScalar(half * (1 + (1 - born) * 0.7)).applyQuaternion(body);
@@ -308,7 +312,7 @@ export async function createCompanionView(
 
         local.fromArray(a.shape.rotation, q).slerp(other.fromArray(b.shape.rotation, q), t);
         axis.set(noise(k + 40) - 0.5, noise(k + 80) - 0.5, noise(k + 120) - 0.5).normalize();
-        twist.setFromAxisAngle(axis, swing * 2.6 + spin[k]);
+        twist.setFromAxisAngle(axis, swing * 1.65 + spin[k]);
         local.premultiply(body).multiply(twist);
 
         if (stepBlock(k, half, dt)) moving = true;
