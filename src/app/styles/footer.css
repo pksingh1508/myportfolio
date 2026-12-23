@@ -34,23 +34,6 @@
   content: "";
 }
 
-/* Light from the pointer. Dodging leaves the near-black ground dark and lifts
-   the letters, as if they were raised out of it. */
-.footer-light {
-  position: absolute;
-  inset: 0;
-  z-index: 1;
-  background: radial-gradient(clamp(13rem, 33vw, 30rem) circle at var(--mx, 50%) var(--my, 50%), rgb(255 255 255 / 0.54), transparent 70%);
-  mix-blend-mode: color-dodge;
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 420ms var(--ease-out);
-}
-
-.footer-light[data-active] {
-  opacity: 1;
-}
-
 .footer-top {
   display: grid;
   gap: 3rem;

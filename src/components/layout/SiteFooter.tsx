@@ -3,14 +3,13 @@ import { profile, site } from "../../constant/data";
 import { describeLink } from "../../lib/describe-link";
 import Container from "./Container";
 import SmartLink from "../ui/SmartLink";
-import PointerSpot from "../motion/PointerSpot";
 import Reveal from "../motion/Reveal";
 
 /**
  * Server-rendered footer with small, progressive entrance boundaries.
  *
  * The brand and tagline sit beside the navigation and social links.
- * The oversized first name rises into the light at the end of the page.
+ * The oversized first name rises into place at the end of the page.
  *
  * Social labels stay short in the visible UI ("Email", "LinkedIn",
  * "GitHub") with the contact-section arrow affordance, while the
@@ -25,7 +24,6 @@ export default function SiteFooter() {
   return (
     <footer className="site-footer" data-header-theme="dark">
       <span className="footer-bg" aria-hidden="true" />
-      <PointerSpot className="footer-light" />
       <Container className="footer-shell">
         <span className="companion-slot" data-companion-slot="footer" aria-hidden="true" />
         <Reveal className="footer-top" stagger>
