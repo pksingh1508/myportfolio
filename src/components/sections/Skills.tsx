@@ -46,7 +46,10 @@ export default function Skills() {
             </p>
             <h2 id="skills-heading">Skills</h2>
             <p className="section-lede">
-              The languages, frameworks, and services behind the work above.
+              The technologies behind my web and mobile projects.
+              <a className="text-link skills-trace-jump" href="#skill-trace-title">
+                Trace a project ↓
+              </a>
             </p>
           </Reveal>
         </SkillsIndex>

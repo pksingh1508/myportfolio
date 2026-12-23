@@ -332,8 +332,8 @@ export default function SkillsIndex({ groups, evidence, stack, children }: Skill
           })}
         </dl>
         <div className="skill-trace">
-          <h3 id="skill-trace-title">Trace a project</h3>
-          <p className="skill-trace-hint">Choose one to see its skills.</p>
+          <h3 id="skill-trace-title" tabIndex={-1}>Trace a project</h3>
+          <p className="skill-trace-hint">Choose a project to highlight the technologies behind it.</p>
           <ul className="skill-trace-projects" aria-labelledby="skill-trace-title">
             {stack.projects.map(({ slug, title }) => (
               <li key={slug}>

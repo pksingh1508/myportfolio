@@ -230,7 +230,7 @@ html:not(.js) .site-header::before {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  min-height: 40px;
+  min-height: 44px;
   padding-inline: 1rem;
   border-radius: var(--radius-pill);
   color: var(--color-muted);
@@ -263,12 +263,6 @@ html:not(.js) .site-header::before {
     inset 0 1px 0 rgb(255 255 255 / 0.14),
     0 1px 2px rgb(0 0 0 / 0.2),
     0 4px 12px -2px rgb(0 0 0 / 0.25);
-}
-
-@media (pointer: coarse) {
-  .desktop-nav-list a {
-    min-height: 44px;
-  }
 }
 
 @media (hover: hover) and (pointer: fine) {
@@ -465,15 +459,8 @@ html:not(.js) .theme-toggle {
   }
 }
 
-/* Desktop: match the pill (40px links + 4px padding + 1px border). */
+/* Desktop: match the pill (44px links + 4px padding + 1px border). */
 @media (min-width: 768px) {
-  .theme-toggle {
-    width: 50px;
-    height: 50px;
-  }
-}
-
-@media (min-width: 768px) and (pointer: coarse) {
   .theme-toggle {
     width: 54px;
     height: 54px;
@@ -519,8 +506,8 @@ html:not(.js) .theme-toggle {
     transform: translate(-16px, -50%);
     transition:
       opacity 240ms var(--ease-out),
-      transform 380ms var(--ease-out),
-      visibility 0s linear 380ms;
+      transform 320ms var(--ease-out),
+      visibility 0s linear 320ms;
   }
 
   html.js .site-header[data-nav="split"] .brand {
@@ -635,7 +622,7 @@ html.js .menu-panel {
   backdrop-filter: blur(24px) saturate(1.8);
   transition:
     opacity 260ms var(--ease-out),
-    transform 380ms var(--ease-out-expo),
+    transform 320ms var(--ease-out-expo),
     visibility 0s;
 }
 
@@ -689,8 +676,8 @@ html.js .menu-panel[data-open="true"] .menu-item {
   opacity: 1;
   transform: none;
   transition:
-    opacity 360ms var(--ease-out) calc(60ms + var(--menu-index, 0) * 35ms),
-    transform 480ms var(--ease-out-expo) calc(60ms + var(--menu-index, 0) * 35ms);
+    opacity 220ms var(--ease-out) calc(30ms + var(--menu-index, 0) * 22ms),
+    transform 300ms var(--ease-out-expo) calc(30ms + var(--menu-index, 0) * 22ms);
 }
 
 @media (hover: hover) and (pointer: fine) {

@@ -21,7 +21,6 @@ import {
   Scene,
   Vector2,
   Vector3,
-  WebGLRenderer,
 } from "three";
 import { smoothDamp } from "../../lib/spring";
 import type { StackData } from "../../lib/stack-data";
@@ -38,7 +37,7 @@ import { PALETTES, type KeyboardFinish } from "./keyboard-palette";
 import { createKeycap, createKnob, createSlab } from "./keyboard-parts";
 import { createLegends, createScreen, SCREEN_RATIO } from "./keyboard-textures";
 import { createRatioGuard } from "./ratio-guard";
-import { createShadowTexture, createStudio } from "./studio";
+import { createShadowTexture, createRenderer, createStudio } from "./studio";
 
 export type KeyboardStats = {
   readonly calls: number;
@@ -93,26 +92,26 @@ const SCREEN_WIDTH = 5.35;
 const KNOB = { radius: 0.36, height: 0.34, turn: Math.PI / 5 };
 
 /** Keys are sprung with a little bounce; everything else lands softly. */
-const KEY_STIFFNESS = 340;
-const KEY_DAMPING = 23;
-const PRESS_DEPTH = 0.17;
+const KEY_STIFFNESS = 440;
+const KEY_DAMPING = 29;
+const PRESS_DEPTH = 0.19;
 const TONE_TIME = 0.14;
 const TURN_TIME = 0.42;
-const KNOB_TIME = 0.26;
-const SCREEN_TIME = 0.24;
+const KNOB_TIME = 0.21;
+const SCREEN_TIME = 0.18;
 const LEAN_TIME = 0.4;
 const STAGGER = 0.032;
 
 /** Hand passing over the keys: they rise under it. */
 const HILL_REACH = 1.25;
-const HILL_LIFT = 0.13;
+const HILL_LIFT = 0.105;
 /** The keyboard leans toward the pointer, in radians. */
 const LEAN = 0.055;
 
 /** A click sends a wave outward, in units and units per second. */
 const WAVE_SPEED = 11;
 const WAVE_REACH = 5;
-const WAVE_KICK = 2.3;
+const WAVE_KICK = 1.85;
 
 /**
  * Exploded view: scrolling in puts it together. Where the middle of the stage
@@ -165,7 +164,7 @@ export async function createKeyboardView(
   const canvas = document.createElement("canvas");
   canvas.className = "keyboard-canvas";
   canvas.setAttribute("aria-hidden", "true");
-  const renderer = new WebGLRenderer({ canvas, antialias: true, alpha: true });
+  const renderer = createRenderer(canvas);
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = PCFShadowMap;
 
@@ -198,8 +197,8 @@ export async function createKeyboardView(
     light.position.set(-5, 10, -3.5);
     light.castShadow = true;
     light.shadow.mapSize.setScalar(coarse ? 1024 : 2048);
-    light.shadow.radius = 3;
-    light.shadow.normalBias = 0.025;
+    light.shadow.radius = 2.3;
+    light.shadow.normalBias = 0.018;
     light.shadow.bias = -0.0004;
     Object.assign(light.shadow.camera, { left: -6.2, right: 6.2, top: 6.2, bottom: -6.2, near: 1, far: 24 });
     const rim = new DirectionalLight(0xffffff);
@@ -208,7 +207,7 @@ export async function createKeyboardView(
     own(light);
 
     // Everything but the keys.
-    const metal = () => own(new MeshStandardMaterial({ roughness: 0.34 }));
+    const metal = () => own(new MeshStandardMaterial({ roughness: 0.39 }));
     const solid = (geometry: Mesh["geometry"], material: MeshStandardMaterial) => {
       const mesh = new Mesh(own(geometry), material);
       mesh.castShadow = true;
@@ -219,7 +218,7 @@ export async function createKeyboardView(
     const frameMaterial = metal();
     const baseMaterial = metal();
     const knobMaterial = metal();
-    knobMaterial.roughness = 0.28;
+    knobMaterial.roughness = 0.24;
     const plateMaterial = own(new MeshStandardMaterial({ roughness: 0.6 }));
     const pointerMaterial = own(new MeshStandardMaterial({ roughness: 0.4 }));
     const glassMaterial = own(new MeshStandardMaterial({ color: 0x050505, roughness: 0.12 }));
@@ -245,7 +244,7 @@ export async function createKeyboardView(
     );
     display.position.y = 0.123;
     glass.add(display);
-    const knob = solid(createKnob(KNOB.radius, KNOB.height, 40), knobMaterial);
+    const knob = solid(createKnob(KNOB.radius, KNOB.height, 56), knobMaterial);
     const pointerLine = new Mesh(own(new BoxGeometry(0.045, 0.02, KNOB.radius * 0.55)), pointerMaterial);
     pointerLine.position.set(0, KNOB.height + 0.004, -KNOB.radius * 0.55);
     knob.add(pointerLine);
@@ -277,7 +276,7 @@ export async function createKeyboardView(
      * Each key's batch color carries three numbers instead of a color: the gray
      * of the cap, the gray of its legend, and how much the legend glows.
      */
-    const keyMaterial = own(new MeshStandardMaterial({ map: legends, roughness: 0.46 }));
+    const keyMaterial = own(new MeshStandardMaterial({ map: legends, roughness: 0.68 }));
     keyMaterial.onBeforeCompile = (shader) => {
       shader.fragmentShader = shader.fragmentShader
         .replace("#include <map_fragment>", "float legend = texture2D(map, vMapUv).a;")

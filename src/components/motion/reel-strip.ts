@@ -28,9 +28,9 @@ export type Strip = {
 const COLUMNS = 96;
 const ROWS = 6;
 /** Sideways stretch at the stage edge, as a share of the flared zone. */
-const STRETCH = 0.14;
+const STRETCH = 0.1;
 /** Height of the ripple, as a share of the panel height. */
-const WAVE = 0.15;
+const WAVE = 0.085;
 
 const VERTEX = `#version 300 es
 in vec2 corner;
@@ -73,7 +73,7 @@ void main() {
   shot = mix(shot, vec3(dot(shot, vec3(0.2126, 0.7152, 0.0722))), gray);
   vec3 c = mix(vec3(0.075), shot, loaded);
   float turn = min(away, 1.0);
-  c *= 1.0 - 0.42 * smoothstep(0.0, 1.0, turn);
+  c *= 1.0 - 0.54 * smoothstep(0.0, 1.0, turn);
   // The rim catches a little light where the strip bends.
   float rim = 1.0 - smoothstep(0.0, 1.6, min(uv.y, 1.0 - uv.y) * tall);
   c = mix(c, vec3(0.62), rim * 0.6 * min(turn * 4.0, 1.0));
@@ -101,8 +101,6 @@ function compile(gl: WebGL2RenderingContext) {
 export function createStrip(
   canvas: HTMLCanvasElement,
   count: number,
-  /** Where each panel's crop is anchored: 0 is left or top, 0.5 the middle. */
-  anchorX: number,
 ): Strip | null {
   const gl = canvas.getContext("webgl2", { antialias: true, alpha: true });
   if (!gl) return null;
@@ -180,7 +178,7 @@ export function createStrip(
       gl.uniform4f(at.panel, panelWidth, panelHeight, centerY, pitch);
       gl.uniform1f(at.flare, flare);
       gl.uniform1f(at.wave, wave);
-      gl.uniform2f(at.anchor, anchorX, 0);
+      gl.uniform2f(at.anchor, width < 1024 ? 0 : 0.5, 0);
       const reach = Math.ceil((width / 2 + panelWidth / 2) / pitch);
       const middle = Math.round(position);
       for (let slot = middle - reach; slot <= middle + reach; slot += 1) {

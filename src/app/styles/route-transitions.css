@@ -55,12 +55,12 @@
    pages cross-fade underneath. One object moving says "same project, going
    deeper". A brief blur mid-flight hides the scaling of the two snapshots. */
 ::view-transition-group(.morph) {
-  animation-duration: 680ms;
+  animation-duration: 580ms;
   animation-timing-function: cubic-bezier(0.2, 0.9, 0.25, 1);
 }
 
 ::view-transition-image-pair(.morph) {
-  animation: morph-soften 680ms var(--ease-out) both;
+  animation: morph-soften 580ms var(--ease-out) both;
 }
 
 ::view-transition-old(.morph),
@@ -100,7 +100,7 @@
 }
 
 ::view-transition-new(.modal-panel-in) {
-  animation: modal-panel-rise 640ms var(--ease-out-expo) both;
+  animation: modal-panel-rise 580ms var(--ease-out-expo) both;
 }
 
 ::view-transition-old(.modal-panel-out) {

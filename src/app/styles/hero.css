@@ -23,6 +23,7 @@
 }
 
 .hero-section::after {
+  opacity: 0.55;
   background-image:
     linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
     linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px);
@@ -65,12 +66,16 @@
 }
 
 .hero-line-muted {
+  font-size: 0.86em;
+  letter-spacing: -0.048em;
+  margin-block-start: 0.09em;
   color: var(--color-graphite);
   font-weight: 500;
 }
 
 .hero-bio {
-  max-width: 40ch;
+  max-width: 42ch;
+  text-wrap: pretty;
   margin-block-start: 1.75rem;
   color: var(--color-muted);
   font-size: var(--text-lede);
@@ -92,12 +97,12 @@
   }
 
   .hero-line > span {
-    animation: line-rise 1200ms var(--ease-out-expo) backwards;
+    animation: line-rise 1000ms var(--ease-out-expo) backwards;
     animation-delay: calc(100ms + var(--i, 0) * 110ms);
   }
 
   .intro {
-    animation: intro-rise 1100ms var(--ease-out-expo) backwards;
+    animation: intro-rise 960ms var(--ease-out-expo) backwards;
     animation-delay: calc(100ms + var(--i, 0) * 110ms);
   }
 
@@ -227,10 +232,41 @@
   align-items: center;
 }
 
+.mosaic-steps {
+  display: none;
+}
+
+@media (max-width: 479px) {
+  .mosaic-controls .mosaic-tick,
+  .mosaic-category {
+    display: none;
+  }
+
+  .mosaic-steps {
+    display: flex;
+    align-items: center;
+    font-size: 0.875rem;
+    color: var(--color-muted);
+  }
+
+  .mosaic-steps button {
+    display: grid;
+    place-items: center;
+    width: 2.75rem;
+    height: 2.75rem;
+    cursor: pointer;
+  }
+
+  .mosaic-steps span {
+    min-width: 3rem;
+    text-align: center;
+  }
+}
+
 /* The marks of the dial, laid flat: tall and dark for the project on screen. */
 .mosaic-tick {
   position: relative;
-  width: 1.75rem;
+  width: 2.75rem;
   height: 2.75rem;
   padding: 0;
   border: 0;
@@ -312,18 +348,18 @@
 
 @media (prefers-reduced-motion: no-preference) {
   .mosaic-stage {
-    animation: intro-rise-plain 1200ms var(--ease-out-expo) 250ms backwards;
+    animation: intro-rise-plain 1050ms var(--ease-out-expo) 250ms backwards;
   }
 
   /* A new project's name follows its picture onto the screen. */
   [data-live] .mosaic-link > span:not(.link-arrow) {
-    animation: mosaic-name 520ms var(--ease-out) 180ms backwards;
+    animation: mosaic-name 260ms var(--ease-out) backwards;
   }
 }
 
 @keyframes mosaic-name {
   from {
-    opacity: 0;
+    opacity: 0.65;
     transform: translate3d(0, 6px, 0);
   }
 }
@@ -363,13 +399,13 @@
 
 @media (max-width: 767px) {
   .hero-grid {
-    gap: 2rem;
-    padding-block-start: calc(var(--header-height) + 2.5rem);
+    gap: 1rem;
+    padding-block: calc(var(--header-height) + 1.5rem) 1rem;
   }
 
   .hero-title {
     margin-block-start: 1.25rem;
-    font-size: clamp(2.5rem, 10.6vw, 3.75rem);
+    font-size: clamp(2.5rem, 11.6vw, 3.75rem);
   }
 
   .hero-copy .btn {
@@ -387,6 +423,6 @@
   }
 
   .mosaic-stage {
-    height: 24rem;
+    height: clamp(18rem, 43svh, 24rem);
   }
 }

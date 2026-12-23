@@ -83,7 +83,7 @@ const dial = () =>
       return {
         at: v(Math.cos(share * TAU) * radius, Math.sin(share * TAU) * radius),
         turn: about(Z, share * TAU),
-        size: [long ? 0.13 : 0.075, 0.018, 0.03] as const,
+        size: [long ? 0.1 : 0.06, 0.014, 0.025] as const,
         tone: long ? 0 : 0.85,
       };
     }),
@@ -130,8 +130,8 @@ const braces = ({ aspect }: SlotFit) => {
         return {
           at: v(side * (reach - 0.14 + curve[near].x), curve[near].y, back ? -0.07 : 0.05),
           turn: about(Z, Math.atan2(side * slope.x, -slope.y)),
-          size: back ? ([0.05, step * 0.8, 0.05] as const) : ([0.08, step * 0.84, 0.1] as const),
-          tone: back ? 0 : 0.9,
+          size: back ? ([0.05, step * 0.8, 0.05] as const) : ([0.055, step * 0.82, 0.075] as const),
+          tone: back ? 0.08 : 0.42,
         };
       }),
     ),
@@ -154,10 +154,10 @@ const globe = () => {
       const raised = Math.sin(angle * 2 + row * 0.9) + Math.cos(angle * 3 - row * 1.3) > 1.05;
       const out = v(Math.cos(angle) * ring, Math.sin(latitude) * radius, Math.sin(angle) * ring);
       return {
-        at: out.clone().multiplyScalar(raised ? 1.05 : 1),
+        at: out.clone().multiplyScalar(raised ? 1.025 : 1),
         turn: facing(out),
         size: [((TAU * ring) / count) * 0.88, 0.215, raised ? 0.11 : 0.07] as const,
-        tone: raised ? 0 : 0.92,
+        tone: raised ? 0.085 : 0.8,
       };
     });
   });
@@ -187,7 +187,7 @@ const staircase = () => {
         ...range(4, (index) => ({
           at: place(0.2 + index * 0.125, 0),
           turn,
-          size: [0.115, 0.042, 0.13 + index * 0.028] as const,
+          size: [0.119, 0.032, 0.12 + index * 0.026] as const,
           tone: 0.92,
         })),
         { at: place(0.6, 0.12), turn, size: [0.018, 0.22, 0.018] as const, tone: 0.5 },
@@ -206,7 +206,7 @@ const cap = () => {
   return pack([
     ...range(side * side, (index) => ({
       at: v(((index % side) - 4.5) * pitch, 0.3, (Math.floor(index / side) - 4.5) * pitch),
-      size: [0.12, 0.055, 0.12] as const,
+      size: [0.125, 0.065, 0.125] as const,
       tone: 0.92,
     })),
     ...range(44, (index) => {
@@ -228,7 +228,7 @@ const cap = () => {
     })),
     ...range(11, (index) => ({
       at: corner.clone().add(v(0.03, -0.02 - index * 0.062, 0.03)),
-      size: index > 6 ? ([0.085, 0.056, 0.085] as const) : ([0.03, 0.056, 0.03] as const),
+      size: index > 6 ? ([0.11, 0.06, 0.11] as const) : ([0.03, 0.056, 0.03] as const),
       tone: 0,
     })),
   ]);
@@ -267,12 +267,12 @@ const bubble = ({ aspect, pixel }: SlotFit) => {
       const from = corners[edge];
       const to = corners[edge + 1];
       const strong = index % 6 === 0;
-      const thick = Math.max(4 * pixel, gap * 0.26);
+      const thick = Math.max(2 * pixel, gap * 0.16);
       return {
         at: from.clone().lerp(to, (goal - before) / lengths[edge]),
         turn: about(Z, Math.atan2(to.y - from.y, to.x - from.x)),
         size: [gap * (strong ? 0.34 : 0.62), thick * (strong ? 1.5 : 1), thick * 2] as const,
-        tone: strong ? 1 : 0.55,
+        tone: strong ? 0.42 : 0.17,
       };
     }),
   );

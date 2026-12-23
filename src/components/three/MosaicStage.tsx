@@ -7,7 +7,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { flushSync } from "react-dom";
 import { useColorMode } from "../../lib/use-color-mode";
 import { useReducedMotionPreference } from "../../lib/use-reduced-motion";
-import { PauseIcon, PlayIcon } from "../ui/Icons";
+import { ArrowIcon, PauseIcon, PlayIcon } from "../ui/Icons";
 import { LinkArrow } from "../ui/SmartLink";
 import type { MosaicItem, MosaicView } from "./mosaic-view";
 
@@ -76,6 +76,9 @@ export default function MosaicStage({ items }: MosaicStageProps) {
         items,
         mode: latestMode.current ?? "light",
         onFail: drop,
+        onShown: (item) => {
+          if (!cancelled) setShown(item);
+        },
         onPick: (item) => {
           // The link stays the one way in, so focus returns to it afterwards.
           flushSync(() => {
@@ -131,14 +134,14 @@ export default function MosaicStage({ items }: MosaicStageProps) {
   useEffect(() => {
     if (!live) return;
     let current = true;
-    // The name changes with the picture, even when that loads slowly.
-    view.current?.show(index).then(() => {
-      if (current) setShown(index);
+    // Skip failed pictures without ever linking to an invisible project.
+    view.current?.show(index).catch(() => {
+      if (current) setIndex((index + 1) % items.length);
     });
     return () => {
       current = false;
     };
-  }, [live, index]);
+  }, [live, index, items.length]);
 
   useEffect(() => {
     if (live) view.current?.setPaused(paused || covered);
@@ -191,13 +194,30 @@ export default function MosaicStage({ items }: MosaicStageProps) {
         </Link>
         {live ? (
           <div className="mosaic-controls" role="group" aria-label="Project preview">
+            <div className="mosaic-steps">
+              <button
+                type="button"
+                aria-label="Previous preview"
+                onClick={() => setIndex((index + items.length - 1) % items.length)}
+              >
+                <ArrowIcon direction="left" />
+              </button>
+              <span className="tnum">{shown + 1} / {items.length}</span>
+              <button
+                type="button"
+                aria-label="Next preview"
+                onClick={() => setIndex((index + 1) % items.length)}
+              >
+                <ArrowIcon direction="right" />
+              </button>
+            </div>
             {items.map(({ title, href }, at) => (
               <button
                 key={href}
                 type="button"
                 className="mosaic-tick"
                 aria-label={`Show ${title}`}
-                aria-current={at === index || undefined}
+                aria-current={at === shown || undefined}
                 data-playing={(at === index && playing) || undefined}
                 style={at === index ? ({ "--hold": `${HOLD_MS}ms` } as CSSProperties) : undefined}
                 onClick={() => setIndex(at)}

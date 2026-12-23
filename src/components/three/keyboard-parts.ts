@@ -28,9 +28,9 @@ function outline(halfWidth: number, halfDepth: number, radius: number, steps: nu
   return points;
 }
 
-const TAPER = 0.075;
+const TAPER = 0.066;
 const FILLET = 0.055;
-const DISH = 0.05;
+const DISH = 0.065;
 const CORNER = 0.085;
 
 /**
@@ -128,7 +128,7 @@ export function createKnob(radius: number, height: number, ridges: number) {
     const x = position.getX(index);
     const z = position.getZ(index);
     if (Math.hypot(x, z) < radius * 0.5) continue;
-    const scale = 1 - 0.035 * (0.5 + 0.5 * Math.cos(Math.atan2(z, x) * ridges));
+    const scale = 1 - 0.046 * (0.5 + 0.5 * Math.cos(Math.atan2(z, x) * ridges));
     position.setX(index, x * scale);
     position.setZ(index, z * scale);
   }

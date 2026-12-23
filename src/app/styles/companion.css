@@ -28,7 +28,7 @@
 
 .finale-bubble {
   position: absolute;
-  inset: 0.875rem 0.625rem 0.625rem;
+  inset: calc(var(--header-height) + 0.25rem) 0.625rem 0.875rem;
   pointer-events: none;
 }
 
@@ -46,7 +46,7 @@
   /* Off center, clear of the title at every width. */
   .companion-slot[data-companion-slot="hero"] {
     position: absolute;
-    inset: 2% 1% 2% 13%;
+    inset: 5% 5% 5% 9%;
   }
 
   .companion-slot[data-companion-slot="work"] {
@@ -59,10 +59,10 @@
 
   .companion-slot[data-companion-slot="reel"] {
     position: absolute;
-    top: calc(var(--header-height) - 1rem);
+    top: var(--header-height);
     right: 0.75rem;
-    width: 5.5rem;
-    height: 5.5rem;
+    width: 3.5rem;
+    height: 3.5rem;
   }
 
   .skills-shell,
@@ -123,8 +123,8 @@
       top: auto;
       right: clamp(1.5rem, 5vw, 9rem);
       bottom: clamp(1.25rem, 4svh, 3rem);
-      width: clamp(8rem, 26svh, 17rem);
-      height: clamp(8rem, 26svh, 17rem);
+      width: clamp(6rem, 18svh, 12rem);
+      height: clamp(6rem, 18svh, 12rem);
     }
 
     /* The braces go around The Keyboard instead. */
@@ -154,8 +154,8 @@
     .companion-slot[data-companion-slot="experience"] {
       position: static;
       width: 100%;
-      margin-block-start: 1rem;
-      height: clamp(10rem, 42svh, 24rem);
+      margin-block-start: 2rem;
+      height: clamp(9rem, 36svh, 21rem);
     }
 
     /* The cap hovers over the latest degree. */

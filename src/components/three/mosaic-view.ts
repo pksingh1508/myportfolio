@@ -23,14 +23,13 @@ import {
   Texture,
   Vector2,
   Vector3,
-  WebGLRenderer,
 } from "three";
 import { RoundedBoxGeometry } from "three/addons/geometries/RoundedBoxGeometry.js";
 import { smoothDamp } from "../../lib/spring";
 import type { ColorMode } from "../../lib/theme";
 import type { HeroProject } from "../../types/portfolio";
 import { createRatioGuard } from "./ratio-guard";
-import { createShadowTexture, createStudio } from "./studio";
+import { createShadowTexture, createRenderer, createStudio, tileSegments } from "./studio";
 
 export type MosaicItem = Pick<HeroProject, "form" | "title"> & { readonly picture: string };
 
@@ -39,11 +38,12 @@ type MosaicViewOptions = {
   readonly mode: ColorMode;
   readonly onFail: () => void;
   /** Click or tap on the display: the project it shows. */
+  readonly onShown: (item: number) => void;
   readonly onPick: (item: number) => void;
 };
 
 export type MosaicView = {
-  /** Resolves when the item starts to flip in, which can wait for its picture. */
+  /** Resolves when the picture is ready. The renderer reports the visible side separately. */
   readonly show: (item: number) => Promise<void>;
   readonly setMode: (mode: ColorMode) => void;
   /** Stops the idle swell; the pointer and scrolling still answer. */
@@ -75,7 +75,7 @@ const FILL = 1.004;
 const DEPTH = 0.2;
 const EDGE = 0.075;
 /** The display curves toward the viewer at both ends. */
-const CURVE = 5.2;
+const CURVE = 5.9;
 
 /**
  * The part of the scene that always fits the stage. The still image shows
@@ -83,7 +83,7 @@ const CURVE = 5.2;
  */
 const FRAME = { width: 4.7, height: 4.23 };
 const DISTANCE = 13;
-const HEADING = -0.36;
+const HEADING = -0.29;
 const PITCH = 0.1;
 const GROUND = -1.98;
 
@@ -95,16 +95,16 @@ const TURN_LIMIT = 0.95;
 const TURN_PER_PIXEL = 0.006;
 const CLICK_SLOP = 6;
 /** Seconds one project takes to replace the last. */
-const SWAP_SECONDS = 1.7;
+const SWAP_SECONDS = 1.32;
 /** Share of a swap by which the last block trails the first. */
 const SWAP_TRAIL = 0.58;
 /** Someone who asks for the next project early does not wait for the rest. */
 const HURRY = 3;
 
 const HOVER_REACH = 0.95;
-const HOVER_LIFT = 0.78;
+const HOVER_LIFT = 0.42;
 /** Blocks around the pointer also turn away from it. */
-const HOVER_LEAN = 0.5;
+const HOVER_LEAN = 0.32;
 const STIFFNESS = 130;
 const DAMPING = 13;
 /** Click: a ring that runs outward and lifts the blocks it passes. */
@@ -117,8 +117,8 @@ const PICK_DELAY = 170;
 const LONGEST_FRAME = 1 / 30;
 
 const LOOKS = {
-  light: { body: 0xdedede, edge: 0x101010, environment: 0.9, key: 1.8, rim: 0.8, shadow: 0.17, picture: 1 },
-  dark: { body: 0x6a6a6a, edge: 0x4a4a4a, environment: 0.7, key: 1.4, rim: 2.6, shadow: 0.55, picture: 0.9 },
+  light: { body: 0xdedede, edge: 0x393939, environment: 0.9, key: 1.8, rim: 1.2, shadow: 0.23, picture: 1 },
+  dark: { body: 0x6a6a6a, edge: 0x666666, environment: 0.7, key: 1.4, rim: 2.9, shadow: 0.62, picture: 0.9 },
 } as const;
 
 const clamp01 = (value: number) => Math.max(0, Math.min(1, value));
@@ -261,9 +261,9 @@ function drawIcon(image: HTMLImageElement) {
  */
 export async function createMosaicView(
   host: HTMLElement,
-  { items, mode: startMode, onFail, onPick }: MosaicViewOptions,
+  { items, mode: startMode, onFail, onShown, onPick }: MosaicViewOptions,
 ): Promise<MosaicView> {
-  const renderer = new WebGLRenderer({ antialias: true, alpha: true });
+  const renderer = createRenderer();
   const canvas = renderer.domElement;
   canvas.className = "mosaic-canvas";
   const abort = new AbortController();
@@ -277,7 +277,7 @@ export async function createMosaicView(
     abort.abort();
     disposables.forEach((item) => item.dispose());
     renderer.dispose();
-    renderer.forceContextLoss();
+    if (!renderer.getContext().isContextLost()) renderer.forceContextLoss();
     canvas.remove();
   };
 
@@ -298,7 +298,7 @@ export async function createMosaicView(
 
     /* ---- Blocks ---- */
 
-    const geometry = own(new RoundedBoxGeometry(1, 1, 1, 2, 0.055));
+    const geometry = own(new RoundedBoxGeometry(1, 1, 1, tileSegments(), 0.075));
     const frontCell = new InstancedBufferAttribute(new Float32Array(BLOCKS * 4), 4);
     const backCell = new InstancedBufferAttribute(new Float32Array(BLOCKS * 4), 4);
     geometry.setAttribute("frontCell", frontCell);
@@ -309,7 +309,7 @@ export async function createMosaicView(
       backPicture: { value: blank as Texture },
       pictureLight: { value: 1 },
     };
-    const material = own(new MeshStandardMaterial({ metalness: 0.6, roughness: 0.3 }));
+    const material = own(new MeshStandardMaterial({ metalness: 0.74, roughness: 0.39 }));
     dressMaterial(material, uniforms);
     const mesh = own(new InstancedMesh(geometry, material, BLOCKS));
     mesh.instanceMatrix.setUsage(DynamicDrawUsage);
@@ -379,6 +379,7 @@ export async function createMosaicView(
     let from = first.layout;
     let to = first.layout;
     let shown = 0;
+    let incoming = 0;
     const setFace = (attribute: BufferAttribute, layout: Layout) => {
       attribute.copyArray(layout.cell);
       attribute.needsUpdate = true;
@@ -432,7 +433,7 @@ export async function createMosaicView(
 
     const place = (dt: number) => {
       const gone = apart.value;
-      const heading = HEADING + Math.sin(clock * 0.5) * 0.05 + yaw.value + turn.value;
+      const heading = HEADING + Math.sin(clock * 0.5) * 0.026 + yaw.value + turn.value;
       wall.rotation.set(PITCH + pitch.value + gone * 0.5, heading - gone * 0.5, 0);
       wall.position.y = Math.sin(clock * 0.75) * 0.035;
       let moving = false;
@@ -488,7 +489,7 @@ export async function createMosaicView(
         } else moving = true;
 
         // A slow swell keeps the surface alive; it is flat at the start, like the still.
-        const swell = Math.sin(x * 1.5 - clock * 1.1) * Math.sin(y * 1.2 + clock * 0.7) * 0.055 * clamp01(clock / 2);
+        const swell = Math.sin(x * 1.5 - clock * 1.1) * Math.sin(y * 1.2 + clock * 0.7) * 0.03 * clamp01(clock / 2);
         const bend = x / CURVE;
         position.set(Math.sin(bend) * CURVE, y, (1 - Math.cos(bend)) * CURVE + lift[k] + swell + hop);
         euler.set(leanX, turned - bend + leanY, 0);
@@ -521,12 +522,11 @@ export async function createMosaicView(
       return moving;
     };
 
-    const begin = async (index: number) => {
-      const { texture, layout } = await load(index);
-      if (disposed) return;
+    const begin = (index: number, { texture, layout }: Awaited<ReturnType<typeof load>>) => {
+      if (disposed || wanted !== index || index === shown) return;
       waves += 1;
       to = layout;
-      shown = index;
+      incoming = index;
       uniforms.backPicture.value = texture;
       setFace(backCell, to);
       swap = 0;
@@ -570,6 +570,11 @@ export async function createMosaicView(
       if (!dragging) step(turn, TURN_TIME);
       if (swap !== null) {
         swap += (dt / SWAP_SECONDS) * (queued ? HURRY : 1);
+        // The click target and the HTML caption follow the dominant face.
+        if (swap >= 0.5 && shown !== incoming) {
+          shown = incoming;
+          onShown(shown);
+        }
         if (swap >= 1) finish();
         moving = true;
       }
@@ -762,15 +767,11 @@ export async function createMosaicView(
       async show(index) {
         wanted = index;
         // A quicker choice may have come in meanwhile.
-        await load(index).catch(() => null);
+        queued = null;
+        const picture = await load(index);
         if (disposed || wanted !== index) return;
-        if (swap !== null) {
-          await new Promise<void>((resolve) => {
-            queued = resolve;
-          });
-          if (disposed || wanted !== index) return;
-        }
-        if (index !== shown) await begin(index).catch(() => {});
+        if (swap === null) begin(index, picture);
+        else if (index !== incoming) queued = () => begin(index, picture);
         // Its turn comes in a few seconds.
         load((index + 1) % items.length).catch(() => {});
       },

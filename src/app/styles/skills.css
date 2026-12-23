@@ -138,6 +138,15 @@
   padding-block: 1.75rem;
 }
 
+.section-lede .skills-trace-jump {
+  display: flex;
+  align-items: center;
+  width: fit-content;
+  min-height: 44px;
+  color: var(--color-ink);
+}
+
+html:not(.js) .skills-trace-jump,
 html:not(.js) .skill-trace,
 html:not(.js) .stack-trace-link {
   display: none;
@@ -187,6 +196,8 @@ html:not(.js) .stack-trace-link {
 }
 
 .trace-button[aria-pressed="true"] {
+  text-decoration: underline;
+  text-underline-offset: 0.22em;
   border-color: var(--color-ink);
   background: var(--color-ink);
   color: var(--color-on-ink);
@@ -319,7 +330,7 @@ html:not(.js) .stack-trace-link {
 @media (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   html.js .skills-layout:not([data-still]) .skill-row {
     align-content: start;
-    min-height: 30svh;
+    min-height: 26svh;
   }
 
   .skill-row dt {
@@ -333,13 +344,18 @@ html:not(.js) .stack-trace-link {
 
 @media (min-width: 1024px) and (min-height: 600px) and (prefers-reduced-motion: no-preference) {
   html.js .skills-layout:not([data-still]) .skill-row {
-    min-height: 38svh;
+    min-height: 34svh;
     padding-block: 2.25rem;
   }
 
   html.js .skills-layout:not([data-still]) .skill-row dt {
     font-size: 1.625rem;
     letter-spacing: -0.035em;
+  }
+
+  /* Keep the keyboard in its dock when jumping straight to the controls. */
+  .skill-trace h3 {
+    scroll-margin-top: max(6rem, 100svh - 36rem);
   }
 
   /* Room for the longest result, so choosing a project moves nothing. */
@@ -364,7 +380,7 @@ html:not(.js) .stack-trace-link {
     position: sticky;
     top: 0;
     z-index: 2;
-    padding-block-start: 2.5rem;
+    padding-block-start: 3.25rem;
     background: var(--color-paper);
     box-shadow: 0 0 0 100vmax var(--color-paper);
     clip-path: inset(0 -100vmax -1.5rem);
@@ -380,7 +396,11 @@ html:not(.js) .stack-trace-link {
   }
 
   html.js .skills-layout:not([data-still]) .keyboard-stage {
-    height: 38svh;
+    height: 36svh;
+  }
+
+  html.js .skills-layout:not([data-still]) .skill-trace h3 {
+    scroll-margin-top: calc(36svh + 3.75rem - var(--header-height));
   }
 }
 

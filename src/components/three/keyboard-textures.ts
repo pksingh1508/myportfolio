@@ -38,7 +38,7 @@ export async function createLegends(data: StackData, width: number, anisotropy: 
     const inset = 0.155 * unit;
     const room = slot.width * unit - inset * 1.8;
     let lines = label.split(" ");
-    let px = 0.2 * unit;
+    let px = 0.215 * unit;
     const setFont = () => {
       context.font = `${WEIGHT} ${px}px ${family}`;
       context.letterSpacing = `${-0.03 * px}px`;
@@ -57,7 +57,7 @@ export async function createLegends(data: StackData, width: number, anisotropy: 
     });
     if (!used) return;
     context.beginPath();
-    context.arc(left + inset + 0.03 * unit, top + (KEY.depth - 0.19) * unit, 0.027 * unit, 0, Math.PI * 2);
+    context.arc(left + inset + 0.03 * unit, top + (KEY.depth - 0.19) * unit, 0.034 * unit, 0, Math.PI * 2);
     context.fill();
   });
 
@@ -80,14 +80,20 @@ export function createScreen(width: number, anisotropy: number) {
 
   const line = (text: ScreenText, y: number, alpha: number) => {
     context.globalAlpha = Math.max(0, alpha);
-    context.font = `${WEIGHT} ${height * 0.42}px ${family}`;
-    context.letterSpacing = `${-0.03 * height * 0.42}px`;
     context.fillStyle = "#fff";
     context.textAlign = "left";
-    context.fillText(text.main, pad, y);
-    context.font = `500 ${height * 0.29}px ${family}`;
+    // Reserve the counter first so long project and group names cannot overlap it.
+    const titleFont = `${WEIGHT} ${height * 0.42}px ${family}`;
+    const counterFont = `500 ${height * 0.31}px ${family}`;
+    context.font = counterFont;
     context.letterSpacing = "0px";
-    context.fillStyle = "#a3a3a3";
+    const counterWidth = context.measureText(text.side).width;
+    context.font = titleFont;
+    context.letterSpacing = `${-0.03 * height * 0.42}px`;
+    context.fillText(text.main, pad, y, width - pad * 3 - counterWidth);
+    context.font = counterFont;
+    context.letterSpacing = "0px";
+    context.fillStyle = "#cccccc";
     context.textAlign = "right";
     context.fillText(text.side, width - pad, y);
     context.globalAlpha = 1;

@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { contact, profile, site } from "../../constant/data";
+import { profile, site } from "../../constant/data";
 import { describeLink } from "../../lib/describe-link";
 import Container from "./Container";
 import SmartLink from "../ui/SmartLink";
@@ -9,12 +9,8 @@ import Reveal from "../motion/Reveal";
 /**
  * Server-rendered footer with small, progressive entrance boundaries.
  *
- * Reference-inspired composition: the shared navbar brand (same 44px mark
- * plus pill-reveal hover), positioning line, and the primary conversion
- * pair on the left; two link columns on the right; and an oversized
- * first-name backdrop that a pointer lights up. Its letters rise one after
- * another when the footer arrives (CSS). Dark in both color modes: it carries
- * on the contact finale.
+ * The brand and tagline sit beside the navigation and social links.
+ * The oversized first name rises into the light at the end of the page.
  *
  * Social labels stay short in the visible UI ("Email", "LinkedIn",
  * "GitHub") with the contact-section arrow affordance, while the
@@ -43,18 +39,6 @@ export default function SiteFooter() {
               </span>
             </SmartLink>
             <p className="footer-tagline">{profile.headline}</p>
-            <div className="btn-row footer-actions">
-              <SmartLink
-                href={contact.primaryAction.href}
-                external={contact.primaryAction.external}
-                className="btn btn-primary"
-              >
-                Say hello
-              </SmartLink>
-              <SmartLink href="/#work" className="btn btn-secondary">
-                View selected work
-              </SmartLink>
-            </div>
           </div>
           <nav aria-label="Footer" className="footer-columns">
             <div>

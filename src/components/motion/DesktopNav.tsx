@@ -8,7 +8,7 @@ import { useShowingHome } from "../../lib/use-showing-home";
 import type { MenuItem } from "./SiteMenu";
 
 const ACTIVE_SPRING: Transition = {
-  layout: { type: "spring", stiffness: 380, damping: 34, mass: 0.9 },
+  layout: { type: "spring", stiffness: 460, damping: 40, mass: 0.9 },
   opacity: { duration: 0.2 },
 };
 const HOVER_SPRING: Transition = { type: "spring", stiffness: 520, damping: 40 };

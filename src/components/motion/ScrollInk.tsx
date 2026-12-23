@@ -47,8 +47,8 @@ export default function ScrollInk({ text, className }: ScrollInkProps) {
             onUpdate: apply,
             scrollTrigger: {
               trigger: track ?? element,
-              start: track ? "top 45%" : "top 88%",
-              end: track ? "bottom 122%" : "bottom 66%",
+              start: track ? "top 24%" : "top 88%",
+              end: track ? "bottom 108%" : "bottom 66%",
               scrub: 0.5,
               markers: markersEnabled(),
             },

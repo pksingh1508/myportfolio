@@ -292,9 +292,9 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
-  gap: 1.75rem;
-  min-height: 9rem;
-  padding: 1.375rem 1.375rem 1.25rem;
+  gap: 1.25rem;
+  min-height: 8rem;
+  padding: clamp(0.875rem, 2vw, 1.375rem);
   border: 1px solid var(--color-line);
   border-radius: 20px;
   background: linear-gradient(180deg, var(--color-raised) 0%, var(--color-surface) 100%);
@@ -302,7 +302,7 @@
 }
 
 .outcome-value {
-  font-size: clamp(2rem, 1.6rem + 1.2vw, 2.75rem);
+  font-size: clamp(2rem, 1.6rem + 1.6vw, 3.125rem);
   font-weight: 600;
   line-height: 1;
   letter-spacing: -0.05em;

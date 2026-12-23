@@ -86,7 +86,7 @@ export default function RootLayout({ children, modal }: LayoutProps<"/">) {
         {modal}
         <MagneticButtons />
         <TiltCards />
-        <Analytics />
+        {process.env.VERCEL === "1" ? <Analytics /> : null}
       </body>
     </html>
   );

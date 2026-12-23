@@ -7,8 +7,24 @@ import {
   PMREMGenerator,
   Scene,
   Vector3,
-  type WebGLRenderer,
+  WebGLRenderer,
 } from "three";
+
+/** Acquire the real context once. Unsupported browsers keep their HTML fallback. */
+export function createRenderer(canvas = document.createElement("canvas"), lowPower = false) {
+  const context = canvas.getContext("webgl2", {
+    alpha: true,
+    antialias: true,
+    powerPreference: lowPower ? "low-power" : "default",
+  });
+  if (!context) throw new Error("WebGL2 unavailable");
+  return new WebGLRenderer({ canvas, context, alpha: true, antialias: true });
+}
+
+/** A single bevel segment is enough on small screens for the instanced tiles. */
+export function tileSegments() {
+  return window.matchMedia("(pointer: coarse), (max-width: 767px)").matches ? 1 : 2;
+}
 
 /** Softboxes around the object: the rounded edges reflect them as clean lines. */
 export function createStudio(renderer: WebGLRenderer) {
