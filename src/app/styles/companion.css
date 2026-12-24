@@ -97,6 +97,16 @@
     max-width: none;
   }
 
+  @media (min-height: 700px) and (max-width: 1023px) {
+    .companion-slot[data-companion-slot="reel"] {
+      top: calc(15svh - 2.75rem);
+      right: auto;
+      left: -0.5rem;
+      width: 3rem;
+      height: 3rem;
+    }
+  }
+
   @media (min-width: 768px) {
     .companion-slot[data-companion-slot="work"] {
       top: auto;
@@ -121,10 +131,10 @@
 
     .companion-slot[data-companion-slot="reel"] {
       top: auto;
-      right: clamp(1.5rem, 5vw, 9rem);
-      bottom: clamp(1.25rem, 4svh, 3rem);
-      width: clamp(6rem, 18svh, 12rem);
-      height: clamp(6rem, 18svh, 12rem);
+      right: 0;
+      bottom: 3svh;
+      width: min(15svh, 9rem);
+      height: min(15svh, 9rem);
     }
 
     /* The braces go around The Keyboard instead. */

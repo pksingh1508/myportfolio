@@ -26,6 +26,12 @@ export const projectImages = {
   learnifi: `${SHOT_BASE}/learnifi.png`,
 } as const;
 
+/** The thumbnail rail uses the checked-in originals through Next's local
+ * optimizer, avoiding a second remote fetch for each screenshot size. */
+export function thumbnailSource(src: string) {
+  return src.startsWith(SHOT_BASE + "/") ? src.replace(SHOT_BASE, "/images/project") : src;
+}
+
 /** From the live website and the app's own App Store screenshots (2026-12-21). */
 export const dhhImages = {
   website: "/images/project/dhh-website.webp",

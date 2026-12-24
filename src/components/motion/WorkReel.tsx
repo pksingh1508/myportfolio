@@ -1,124 +1,90 @@
 "use client";
 
-import { usePathname } from "next/navigation";
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
+import { useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { smoothDamp } from "../../lib/spring";
 import { ArrowIcon } from "../ui/Icons";
-import { createStrip, stripToScreen, type Strip, type StripGeometry } from "./reel-strip";
 
 type WorkReelProps = {
-  readonly slugs: readonly string[];
-  /** One server-rendered `.stack-slot` per slug, in the same order. */
+  readonly titles: readonly string[];
+  readonly thumbnails: readonly ReactNode[];
   readonly children: ReactNode;
 };
 
-/** Same range as "The reel" in src/app/styles; outside it the cards are a list. */
-const REEL_QUERY = "(min-height: 600px) and (prefers-reduced-motion: no-preference)";
-/** Seconds the strip takes to catch up with the scroll, a drag, and a glide. */
+/** Same range as "The slide stack" in src/app/styles; outside it the cards are a list. */
+const REEL_QUERY = "(min-height: 700px) and (prefers-reduced-motion: no-preference)";
+/** Seconds the stack takes to catch up with the scroll, a drag, and a glide. */
 const SCROLL_TIME = 0.13;
 const DRAG_TIME = 0.045;
-const GLIDE_TIME = 0.21;
-/** The ripple gathers and settles a little behind the movement. */
-const WAVE_TIME = 0.16;
-/** Panels per second at which the ripple is most of the way to full height. */
-const WAVE_SPEED = 3.2;
+const GLIDE_TIME = 0.13;
 /** Scrolling has stopped after this long: the nearest project moves to center. */
 const IDLE_MS = 150;
 /** Movement below this many pixels is a click. */
 const CLICK_SLOP = 6;
-/** Seconds of its own speed a released strip travels before it settles. */
+/** Seconds of its own speed a released stack travels before it settles. */
 const THROW = 0.2;
-/** Share of each scroll step that moves evenly; the rest eases at projects. */
-const EVEN = 0.2;
-
 const clamp = (value: number, low: number, high: number) => Math.max(low, Math.min(high, value));
 
-/** Scroll to strip: slow around each project, quick between two. */
-function ease(progress: number) {
-  const whole = Math.floor(progress);
-  const f = progress - whole;
-  return whole + EVEN * f + (1 - EVEN) * f * f * f * (f * (6 * f - 15) + 10);
-}
-
-/** Strip to scroll. `ease` only ever rises, so halving finds the answer. */
-function unease(position: number) {
-  const whole = Math.floor(position);
-  let low = whole;
-  let high = whole + 1;
-  for (let step = 0; step < 24; step += 1) {
-    const middle = (low + high) / 2;
-    if (ease(middle) < position) low = middle;
-    else high = middle;
-  }
-  return (low + high) / 2;
-}
-
 /**
- * Selected work as a film strip (owner reference, 2026-12-21): the projects
- * run edge to edge in one band that is flat in the middle, flares toward the
- * sides, and ripples while it moves. Scrolling through the pinned stage moves
- * it, and so do dragging, swiping, the arrows, and a click on a neighbour.
- *
- * The page's scroll position is the only clock. A drag moves the strip and
- * writes the matching scroll position, so the two never disagree and Back,
- * the scrollbar, and the keyboard keep working. Vertical wheel and touch
- * input is never intercepted.
- *
- * The canvas draws only moving pictures. At rest the current project's real
- * frame (DeckShot) lies exactly over its panel, which keeps it sharp and lets
- * it fly into the project modal. The details stay HTML throughout: all
- * projects are in the document, one is shown, and focus brings up its own.
- * Without WebGL the frames cross-fade in the same layout. Without JavaScript,
- * with reduced motion, or on very short screens the cards are a plain list.
+ * The front slide tips out toward the viewer. The next three advance along
+ * the same diagonal, with earlier slides recycled behind the last project.
+ * Only the artwork wraps. Navigation and page scroll have real endpoints.
  */
-export default function WorkReel({ slugs, children }: WorkReelProps) {
-  const root = useRef<HTMLDivElement>(null);
-  const canvasHost = useRef<HTMLDivElement>(null);
-  const goBy = useRef<(step: number) => void>(() => {});
-  const redraw = useRef<() => void>(() => {});
-  const pathname = usePathname();
-  const lifted = slugs.findIndex((slug) => pathname === `/work/${slug}`);
-  const hidden = useRef(lifted);
-  const [active, setActive] = useState(0);
-  const last = slugs.length - 1;
+function pose(mount: HTMLElement, offset: number, count: number, width: number) {
+  const depth = offset < -1 ? offset + count : offset;
+  const exit = Math.max(0, -depth);
+  const back = Math.max(0, depth);
+  const alpha = clamp(Math.min(4 - back, 1 - exit * 1.25), 0, 1);
+  if (!alpha) {
+    mount.style.visibility = "hidden";
+    return;
+  }
+  mount.style.visibility = "visible";
+  mount.style.zIndex = String(10 - Math.floor(depth));
+  mount.style.opacity = String(alpha);
+  mount.style.transform = [
+    `perspective(${width * 2.4}px)`,
+    `translate3d(${back * 8 - exit * 22}%, ${exit * 82 - back * 11}%, ${width * (exit * 0.32 - back * 0.17)}px)`,
+    `rotateX(${5 - exit * 65}deg) rotateY(${-10 - back * 4 + exit * 18}deg)`,
+    `rotateZ(${back * 2 - exit * 14 - 2}deg)`,
+  ].join(" ");
+  mount.style.setProperty("--shade", String(Math.min(back * 0.32, 0.82)));
+}
 
-  useLayoutEffect(() => {
-    hidden.current = lifted;
-    redraw.current();
-  }, [lifted]);
+export default function WorkReel({ titles, thumbnails, children }: WorkReelProps) {
+  const root = useRef<HTMLDivElement>(null);
+  const surface = useRef<HTMLDivElement>(null);
+  const navigate = useRef<(index: number) => void>(() => {});
+  const [active, setActive] = useState(0);
+  const last = titles.length - 1;
 
   useEffect(() => {
     const track = root.current;
     const stage = track?.querySelector<HTMLElement>(".reel-stage");
-    const host = canvasHost.current;
+    const host = surface.current;
     if (!track || !stage || !host) return;
     const query = window.matchMedia(REEL_QUERY);
     let stop: (() => void) | null = null;
 
     const start = () => {
       const slots = Array.from(stage.querySelectorAll<HTMLElement>(".stack-slot"));
-      const frames = slots.map((slot) => slot.querySelector<HTMLElement>(".stack-frame"));
-      const canvas = document.createElement("canvas");
+      const mounts = slots.map((slot) => slot.querySelector<HTMLElement>(".slide-mount")!);
+      const copies = slots.map((slot) => slot.querySelector<HTMLElement>(".stack-copy")!);
+      let width = 1;
       const cleanup = new AbortController();
       const { signal } = cleanup;
-      let strip: Strip | null = createStrip(canvas, slots.length);
-      let geometry: StripGeometry | null = null;
-
       let mode: "scroll" | "drag" | "glide" = "scroll";
       let position = 0;
       let target = 0;
-      /** Lets the strip rest centered while the scroll rests between projects. */
+      /** Lets the stack rest centered while the scroll rests between projects. */
       let bias = 0;
       const spring = { velocity: 0 };
-      let wave = 0;
-      const waveSpring = { velocity: 0 };
       let shown = -1;
       let frame = 0;
       let previous = 0;
       let visible = false;
       let idle = 0;
       let lastScroll = window.scrollY;
-      /** Distance between the page and where the strip wants it to be. */
+      /** Distance between the page and where the stack wants it to be. */
       let slack = 0;
       const slackSpring = { velocity: 0 };
 
@@ -126,8 +92,8 @@ export default function WorkReel({ slugs, children }: WorkReelProps) {
       const trackTop = () => track.getBoundingClientRect().top + window.scrollY;
       const progress = () => clamp((window.scrollY - trackTop()) / travel(), 0, 1) * last;
       const scrollFor = (at: number) =>
-        trackTop() + (unease(clamp(at, 0, last)) / last) * travel();
-      /** The strip leads and the page follows, closing any gap smoothly. */
+        trackTop() + (clamp(at, 0, last) / last) * travel();
+      /** The stack leads and the page follows, closing any gap smoothly. */
       const lead = (next: "drag" | "glide") => {
         window.clearTimeout(idle);
         if (mode === "scroll") {
@@ -146,20 +112,20 @@ export default function WorkReel({ slugs, children }: WorkReelProps) {
       const show = (index: number) => {
         if (index === shown) return;
         shown = index;
-        slots.forEach((slot, at) => slot.toggleAttribute("data-active", at === index));
+        slots.forEach((slot, at) => {
+          slot.toggleAttribute("data-active", at === index);
+          copies[at].inert = at !== index;
+        });
         setActive(index);
       };
       const draw = () => {
-        strip?.draw(position, wave, hidden.current < 0 ? null : hidden.current);
+        mounts.forEach((mount, index) => pose(mount, index - position, slots.length, width));
         show(clamp(Math.round(position), 0, last));
       };
       const rest = () => {
         position = target;
         spring.velocity = 0;
-        wave = 0;
-        waveSpring.velocity = 0;
         draw();
-        if (Number.isInteger(position)) delete track.dataset.moving;
       };
 
       const tick = (now: number) => {
@@ -169,15 +135,13 @@ export default function WorkReel({ slugs, children }: WorkReelProps) {
         if (Math.abs(window.scrollY - lastScroll) > 2) release();
         const time = mode === "drag" ? DRAG_TIME : mode === "glide" ? GLIDE_TIME : SCROLL_TIME;
         position = smoothDamp(position, target, spring, time, dt);
-        const push = Math.tanh(spring.velocity / WAVE_SPEED);
-        wave = smoothDamp(wave, push, waveSpring, WAVE_TIME, dt);
         const there = Math.abs(position - target) < 0.001 && Math.abs(spring.velocity) < 0.02;
         if (mode !== "scroll") writeScroll(dt);
         if (mode === "glide" && there && Math.abs(slack) < 1) {
-          bias = target - ease(progress());
+          bias = target - progress();
           mode = "scroll";
         }
-        if (there && mode !== "glide" && Math.abs(wave) < 0.006) {
+        if (there && mode !== "glide") {
           frame = 0;
           rest();
           return;
@@ -186,22 +150,20 @@ export default function WorkReel({ slugs, children }: WorkReelProps) {
         frame = requestAnimationFrame(tick);
       };
       const wake = () => {
-        // The canvas takes over from the frame the moment anything moves.
-        if (strip) track.dataset.moving = "";
-        if (frame || !visible) return;
+        if (frame || !visible || document.hidden) return;
         previous = performance.now();
         frame = requestAnimationFrame(tick);
       };
 
       const follow = () => {
-        const at = clamp(ease(progress()) + bias, 0, last);
+        const at = clamp(progress() + bias, 0, last);
         const whole = Math.round(at);
         target = Math.abs(at - whole) < 1e-4 ? whole : at;
         if (Math.abs(target - position) > 0.0005) wake();
       };
       const settle = () => {
         if (mode !== "scroll") return;
-        bias = Math.round(target) - ease(progress());
+        bias = Math.round(target) - progress();
         follow();
       };
       const onScroll = () => {
@@ -223,105 +185,35 @@ export default function WorkReel({ slugs, children }: WorkReelProps) {
       const release = () => {
         if (mode !== "glide") return;
         mode = "scroll";
-        bias = position - ease(progress());
-        // After a jump the strip follows the page, not the other way round.
+        bias = position - progress();
+        // After a jump the stack follows the page, not the other way round.
         if (Math.abs(bias) > 0.6) bias = 0;
         follow();
         window.clearTimeout(idle);
         idle = window.setTimeout(settle, IDLE_MS);
       };
-      goBy.current = (step) => glide((mode === "glide" ? target : shown) + step);
+      navigate.current = glide;
 
       const measure = () => {
-        const shot = slots[Math.max(shown, 0)].querySelector<HTMLElement>(".deck-shot");
-        if (!shot || !stage.clientWidth) return;
-        const style = getComputedStyle(stage);
-        geometry = {
-          width: stage.clientWidth,
-          height: stage.clientHeight,
-          panelWidth: shot.offsetWidth,
-          panelHeight: shot.offsetHeight,
-          centerY: shot.offsetTop + shot.offsetHeight / 2,
-          gap: parseFloat(style.getPropertyValue("--reel-gap")) || 10,
-          flare: parseFloat(style.getPropertyValue("--reel-flare")) || 0.9,
-        };
-        strip?.setGeometry(geometry);
-        slots.forEach((_, index) => picture(index));
+        width = mounts[0].offsetWidth || 1;
         if (mode === "scroll") {
-          bias = Math.round(ease(progress())) - ease(progress());
-          target = clamp(Math.round(ease(progress())), 0, last);
+          target = Math.round(progress());
+          bias = target - progress();
           rest();
         } else draw();
       };
 
-      /** An app without a screenshot: its icon on the same plate the CSS draws. */
-      const drawPlate = (shot: HTMLElement, icon: HTMLImageElement) => {
-        const scale = 2;
-        const plate = document.createElement("canvas");
-        plate.width = shot.offsetWidth * scale;
-        plate.height = shot.offsetHeight * scale;
-        const context = plate.getContext("2d");
-        if (!context) return null;
-        context.scale(scale, scale);
-        const shade = context.createLinearGradient(0, 0, 0, shot.offsetHeight);
-        shade.addColorStop(0, "#222222");
-        shade.addColorStop(1, "#111111");
-        context.fillStyle = shade;
-        context.fillRect(0, 0, shot.offsetWidth, shot.offsetHeight);
-        const size = icon.offsetWidth;
-        const x = (shot.offsetWidth - size) / 2;
-        const y = (shot.offsetHeight - size) / 2;
-        context.beginPath();
-        context.roundRect(x, y, size, size, parseFloat(getComputedStyle(icon).borderRadius) || 0);
-        context.clip();
-        context.imageSmoothingQuality = "high";
-        context.drawImage(icon, x, y, size, size);
-        return plate;
-      };
-      const pictured = new Set<number>();
-      const picture = (index: number) => {
-        const shot = slots[index].querySelector<HTMLElement>(".deck-shot");
-        const image = shot?.querySelector("img");
-        if (!shot || !image?.complete || !image.naturalWidth || !strip) return;
-        if (frames[index]?.dataset.kind === "plate") {
-          const plate = drawPlate(shot, image);
-          if (plate) strip.setPicture(index, plate, true);
-          return;
-        }
-        if (pictured.has(index)) return;
-        pictured.add(index);
-        // Decoded off the main thread, so a slide never waits for it.
-        createImageBitmap(image).then(
-          (bitmap) => {
-            if (!signal.aborted) {
-              strip?.setPicture(index, bitmap, false);
-              if (!frame) draw();
-            }
-            bitmap.close();
-          },
-          () => pictured.delete(index),
-        );
-      };
-
       let press: { id: number; x: number; from: number; dragged: boolean } | null = null;
-      const pitch = () => (geometry ? geometry.panelWidth + geometry.gap : 1);
+      const pitch = () => width * 0.65;
       const pull = (at: number) => {
-        // Past either end the strip gives a little, then resists.
+        // Past either end the stack gives a little, then resists.
         const over = at < 0 ? at : at > last ? at - last : 0;
         return over ? at - over + 0.35 * Math.tanh(over / 0.7) : at;
       };
       const drop = () => {
-        const thrown = position + clamp(spring.velocity * THROW, -1.2, 1.2);
+        const momentum = clamp(spring.velocity * THROW, -0.65, 0.65);
+        const thrown = Math.abs(target - position) > Math.abs(momentum) ? target : position + momentum;
         glide(Math.round(thrown));
-      };
-      /** Which strip slot is under a screen position; the ends wrap. */
-      const slotAt = (clientX: number) => {
-        if (!geometry) return shown;
-        const x = clientX - stage.getBoundingClientRect().left - geometry.width / 2;
-        for (let slot = shown - 3; slot <= shown + 3; slot += 1) {
-          if (x < stripToScreen((slot - position + 0.5) * pitch(), geometry)) return slot;
-        }
-        return shown;
       };
       const open = () => {
         const link = slots[shown].querySelector<HTMLAnchorElement>(".stack-cta");
@@ -333,6 +225,7 @@ export default function WorkReel({ slugs, children }: WorkReelProps) {
         "pointerdown",
         (event) => {
           if (!event.isPrimary || event.button !== 0) return;
+          host.setPointerCapture(event.pointerId);
           press = { id: event.pointerId, x: event.clientX, from: position, dragged: false };
         },
         { signal },
@@ -345,7 +238,6 @@ export default function WorkReel({ slugs, children }: WorkReelProps) {
           if (!press.dragged) {
             if (Math.abs(dx) < CLICK_SLOP) return;
             press = { ...press, x: event.clientX, from: position, dragged: true };
-            host.setPointerCapture(event.pointerId);
             host.dataset.dragging = "";
             lead("drag");
           }
@@ -363,17 +255,12 @@ export default function WorkReel({ slugs, children }: WorkReelProps) {
           drop();
           return;
         }
-        if (event.type !== "pointerup" || !geometry) return;
-        const y = event.clientY - stage.getBoundingClientRect().top;
-        if (Math.abs(y - geometry.centerY) > geometry.panelHeight * 0.95) return;
-        const slot = slotAt(event.clientX);
-        if (slot === shown) open();
-        else glide((slot + slots.length) % slots.length);
+        if (event.type === "pointerup") open();
       };
       host.addEventListener("pointerup", lift, { signal });
       host.addEventListener("pointercancel", lift, { signal });
 
-      // A sideways trackpad swipe over the strip slides it. Vertical wheel
+      // A sideways trackpad swipe over the stack slides it. Vertical wheel
       // input is left alone.
       let swipe = 0;
       host.addEventListener(
@@ -418,42 +305,26 @@ export default function WorkReel({ slugs, children }: WorkReelProps) {
       );
       window.addEventListener("scroll", onScroll, { signal, passive: true });
 
-      slots.forEach((slot, index) => {
-        slot.addEventListener(
-          "focusin",
-          () => {
-            // After the browser's own scroll to the focused link.
-            requestAnimationFrame(() => {
-              if (!signal.aborted && index !== shown && mode !== "drag") glide(index);
-            });
-          },
-          { signal },
-        );
-        slot.querySelector("img")?.addEventListener(
-          "load",
-          () => {
-            picture(index);
-            if (!frame) draw();
-          },
-          { signal },
-        );
-      });
-      canvas.addEventListener(
-        "webglcontextlost",
-        () => {
-          // The page's own frames cross-fade from here on.
-          strip = null;
-          delete track.dataset.moving;
-          delete track.dataset.strip;
-          canvas.remove();
-        },
-        { signal },
-      );
-
-      if (strip) {
-        host.append(canvas);
-        track.dataset.strip = "";
-      }
+      stage.addEventListener("keydown", (event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey) return;
+        if (event.key !== "ArrowRight" && event.key !== "ArrowLeft") return;
+        event.preventDefault();
+        const index = clamp(shown + (event.key === "ArrowRight" ? 1 : -1), 0, last);
+        stage.querySelectorAll<HTMLButtonElement>(".slide-thumb")[index].focus({ preventScroll: true });
+        mode = "scroll";
+        window.clearTimeout(idle);
+        window.scrollTo({ top: scrollFor(index), behavior: "instant" });
+        lastScroll = window.scrollY;
+        bias = index - progress();
+        target = index;
+        rest();
+      }, { signal });
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) {
+          cancelAnimationFrame(frame);
+          frame = 0;
+        } else if (visible) wake();
+      }, { signal });
       const resizer = new ResizeObserver(measure);
       resizer.observe(stage);
       const watcher = new IntersectionObserver(([entry]) => {
@@ -464,16 +335,12 @@ export default function WorkReel({ slugs, children }: WorkReelProps) {
           mode = "scroll";
           cancelAnimationFrame(frame);
           frame = 0;
-          target = clamp(Math.round(ease(progress())), 0, last);
+          target = clamp(Math.round(progress()), 0, last);
           rest();
         }
       });
       watcher.observe(stage);
       measure();
-      redraw.current = () => {
-        if (!frame) draw();
-      };
-
       return () => {
         cleanup.abort();
         cancelAnimationFrame(frame);
@@ -481,18 +348,15 @@ export default function WorkReel({ slugs, children }: WorkReelProps) {
         window.clearTimeout(swipe);
         resizer.disconnect();
         watcher.disconnect();
-        strip?.dispose();
-        canvas.remove();
-        delete track.dataset.moving;
-        delete track.dataset.strip;
-        redraw.current = () => {};
-        goBy.current = () => {};
+        mounts.forEach((mount) => mount.removeAttribute("style"));
+        copies.forEach((copy) => { copy.inert = false; });
+        navigate.current = () => {};
       };
     };
 
     const sync = () => {
       stop?.();
-      stop = query.matches ? start() : null;
+      stop = query.matches && last > 0 ? start() : null;
     };
     sync();
     query.addEventListener("change", sync);
@@ -503,30 +367,48 @@ export default function WorkReel({ slugs, children }: WorkReelProps) {
   }, [last]);
 
   return (
-    <div ref={root} className="work-reel" style={{ "--count": slugs.length } as CSSProperties}>
+    <div ref={root} className="work-reel" style={{ "--count": titles.length } as CSSProperties}>
       <div className="reel-stage">
         <span className="companion-slot" data-companion-slot="reel" aria-hidden="true" />
-        <div ref={canvasHost} className="reel-canvas" aria-hidden="true" />
+        <div ref={surface} className="reel-canvas" aria-hidden="true" />
         <div className="reel-slots">{children}</div>
+        <div className="slide-instruction" aria-hidden="true">
+          <span>Scroll or swipe to explore</span>
+          <span className="tnum">{active + 1} / {titles.length}</span>
+        </div>
         <div className="reel-nav" role="group" aria-label="Browse projects">
           <button
             type="button"
             className="reel-step"
             aria-label="Previous project"
             disabled={active === 0}
-            onClick={() => goBy.current(-1)}
+            onClick={() => navigate.current(active - 1)}
           >
             <ArrowIcon direction="left" />
           </button>
-          <span className="reel-count tnum" aria-hidden="true">
-            {active + 1} / {slugs.length}
+          <div className="slide-index">
+            {titles.map((title, index) => (
+              <button
+                key={title}
+                type="button"
+                className="slide-thumb"
+                aria-label={`Show ${title}`}
+                aria-current={active === index ? "true" : undefined}
+                onClick={() => navigate.current(index)}
+              >
+                {thumbnails[index] ?? index + 1}
+              </button>
+            ))}
+          </div>
+          <span className="sr-only" aria-live="polite" aria-atomic="true">
+            {titles[active]}, {active + 1} of {titles.length}
           </span>
           <button
             type="button"
             className="reel-step"
             aria-label="Next project"
             disabled={active === last}
-            onClick={() => goBy.current(1)}
+            onClick={() => navigate.current(active + 1)}
           >
             <ArrowIcon direction="right" />
           </button>
