@@ -1,5 +1,8 @@
 /* ---- Selected work: dark chapter ------------------------------------------ */
 
+/* The root already reserves the fixed header above anchor targets. */
+#work { scroll-margin-top: 0; }
+
 .night {
   position: relative;
   overflow: clip;
@@ -53,12 +56,236 @@
 .work-heading-grid {
   display: grid;
   gap: 1.5rem;
-  padding-block-end: clamp(2.5rem, 5vw, 4rem);
+  padding-block-end: clamp(1rem, 2vw, 2rem);
   border-bottom: 1px solid var(--color-night-line);
 }
 
 .work-heading-grid h2 {
   font-size: clamp(3rem, 1.9rem + 4.6vw, 6rem);
+}
+
+/* Category controls and the compact contact sheet share the reel's project data. */
+.work-tools {
+  display: none;
+  position: relative;
+  z-index: 1;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 1rem;
+  padding-top: 1.5rem;
+}
+
+html.js:not([data-hydrated="fallback"]) .work-tools { display: flex; }
+
+.work-filters, .work-layout, .work-tools button {
+  display: flex;
+  align-items: center;
+}
+
+.work-filters {
+  gap: 0.5rem;
+  flex-wrap: wrap;
+}
+
+.work-tools button {
+  justify-content: center;
+  gap: 0.5rem;
+  min-height: 44px;
+  padding-inline: 1rem;
+  border: 1px solid var(--color-night-line);
+  border-radius: var(--radius-pill);
+  color: var(--color-mist);
+  background: var(--color-night-raised);
+  font-size: 0.875rem;
+  line-height: 1.2;
+  font-weight: 500;
+  cursor: pointer;
+  transition: background-color 160ms, color 160ms, transform 160ms var(--ease-out);
+}
+
+.work-tools button:active { transform: scale(0.97); }
+
+.work-filters span {
+  color: var(--color-fog);
+  font-size: 0.75rem;
+}
+
+.work-filters [aria-pressed="true"] {
+  background: var(--color-white);
+  color: var(--color-on-light);
+}
+
+.work-filters [aria-pressed="true"] span { color: #525252; }
+
+.work-layout {
+  padding: 3px;
+  border-radius: var(--radius-pill);
+  border: 1px solid var(--color-night-line);
+  background: var(--color-night-raised);
+}
+
+.work-layout button {
+  background: transparent;
+  border-color: transparent;
+  padding-inline: 0.875rem;
+}
+
+.work-layout [aria-pressed="true"] {
+  background: #333;
+  color: var(--color-white);
+  box-shadow: inset 0 1px rgb(255 255 255 / 0.15), var(--shadow-sm);
+}
+
+.work-layout svg {
+  width: 17px;
+  height: 17px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.5;
+  stroke-linejoin: round;
+  stroke-linecap: round;
+}
+
+.work-layout .list-label { display: none; }
+
+@media (max-height: 699px), (prefers-reduced-motion: reduce) {
+  .work-layout .stack-label { display: none; }
+  .work-layout .list-label { display: inline; }
+}
+
+.work-display { display: flow-root; }
+
+.work-grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: clamp(2rem, 4vw, 4rem) clamp(1rem, 2vw, 2rem);
+  padding-block: 2.5rem;
+}
+
+.work-tile {
+  display: grid;
+  align-content: start;
+  grid-column: span 2;
+  color: var(--color-white);
+  text-decoration: none;
+  gap: 1rem;
+  min-width: 0;
+  border-radius: 1rem;
+}
+
+.work-tile:focus-visible, .work-tools button:focus-visible {
+  outline: 2px solid var(--color-white);
+  outline-offset: 4px;
+}
+
+/* Fill incomplete rows first so every group ends on a full row. */
+@media (min-width: 960px) {
+  .work-grid:has(> :nth-child(3n + 2):last-child) .work-tile:nth-child(-n+2) {
+    grid-column: span 3;
+  }
+  .work-grid:has(> :nth-child(3n + 1):last-child) .work-tile:first-child {
+    grid-column: span 6;
+  }
+}
+
+.work-tile .deck-shot {
+  order: -1;
+  aspect-ratio: 16 / 10;
+  min-width: 0;
+  width: 100%;
+}
+
+.work-tile .stack-frame {
+  min-height: 0;
+  border-radius: inherit;
+}
+
+.work-tile .stack-view { aspect-ratio: auto; }
+.work-tile .stack-bar, .work-tile .stack-plate-title, .work-tile .stack-plate-tagline { display: none; }
+.work-tile .stack-plate-icon { width: clamp(4rem, 7vw, 6rem); }
+
+.tile-caption {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.tile-meta {
+  display: block;
+  font-size: 0.8125rem;
+  color: var(--color-fog);
+}
+
+.tile-caption strong {
+  display: block;
+  margin-top: 0.25rem;
+  font-weight: 550;
+  font-size: clamp(1.25rem, 1.8vw, 1.625rem);
+  line-height: 1.12;
+  letter-spacing: -0.04em;
+}
+
+.tile-arrow {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid #444;
+  transition: background-color 180ms, color 180ms;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .work-tools button[aria-pressed="false"]:hover { background: #282828; }
+  .work-tile:hover .tile-arrow { background: white; color: var(--color-on-light); }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .work-tile {
+    animation: tile-arrive 300ms var(--ease-out) backwards;
+  }
+  .work-tile:nth-child(2) { animation-delay: 35ms; }
+  .work-tile:nth-child(n+3) { animation-delay: 70ms; }
+
+  @media (hover: hover) and (pointer: fine) {
+    .work-tile .deck-shot { transition: transform 320ms var(--ease-out); }
+    .work-tile:hover .deck-shot { transform: translateY(-5px); }
+    .work-tile:hover .stack-shot { transform: scale(1.04); }
+  }
+}
+
+@keyframes tile-arrive {
+  from { opacity: 0; transform: translateY(10px); }
+}
+
+@media (max-width: 959px) {
+  .work-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .work-grid .work-tile { grid-column: auto; }
+  .work-grid .work-tile:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+}
+
+.work-total { display: none; }
+
+@media (max-width: 739px) {
+  .work-tools { gap: 0.875rem; padding-top: 1rem; }
+  .work-filters { gap: 0.375rem; width: 100%; }
+  .work-filters button { padding-inline: 0.625rem; font-size: 0.8125rem; }
+  .work-total { display: block; font-size: 0.875rem; color: var(--color-mist); }
+  .work-layout { margin-inline-start: auto; }
+  .work-grid { padding-top: 1.5rem; }
+}
+
+@media (max-width: 639px) {
+  .work-grid { grid-template-columns: minmax(0, 1fr); }
+  .work-grid .work-tile { grid-column: 1 / -1; }
+}
+
+@media (max-width: 439px) {
+  .work-filters button { flex: auto; min-width: 44px; padding-inline: 0.25rem; }
+  .work-filters span { display: none; }
 }
 
 /* Static project list, also used with reduced motion. */
@@ -943,10 +1170,6 @@
 }
 
 @media (max-width: 767px) {
-  .work-stage-footer > p {
-    display: none;
-  }
-
   .art-window-bar {
     height: 20px;
     gap: 5px;

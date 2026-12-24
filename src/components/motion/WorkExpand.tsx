@@ -35,7 +35,7 @@ export default function WorkExpand({ children }: WorkExpandProps) {
       const section = scope.current;
       if (!section) return;
       const background = section.querySelector<HTMLElement>(".night-bg");
-      const reel = section.querySelector<HTMLElement>(".work-reel");
+      const reel = section.querySelector<HTMLElement>(".work-display");
       if (!background || !reel) return;
       const media = gsap.matchMedia();
       media.add(

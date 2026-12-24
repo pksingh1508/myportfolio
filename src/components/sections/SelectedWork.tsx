@@ -7,7 +7,8 @@ import DeckShot from "../motion/DeckShot";
 import PointerSpot from "../motion/PointerSpot";
 import Reveal from "../motion/Reveal";
 import WorkExpand from "../motion/WorkExpand";
-import WorkReel from "../motion/WorkReel";
+import WorkGallery from "../motion/WorkGallery";
+import { ArrowIcon } from "../ui/Icons";
 import ProjectFrame from "../ui/ProjectFrame";
 import SmartLink from "../ui/SmartLink";
 
@@ -27,104 +28,130 @@ export default function SelectedWork() {
           <h2 id="work-heading">Selected work</h2>
         </Reveal>
       </Container>
-      <WorkReel
-        titles={featured.map((project) => project.title)}
-        thumbnails={featured.map((project) => {
+      <WorkGallery
+        entries={featured.map((project, index) => {
           const media = project.media[0];
           const image = media?.type === "image" ? media : project.artwork?.icon;
-          return image ? (
-            <Image
-              key={project.slug}
-              src={thumbnailSource(image.src)}
-              alt=""
-              width={112}
-              height={72}
-              className={media ? undefined : "slide-icon"}
-            />
-          ) : null;
-        })}
-      >
-        {featured.map((project, index) => {
           const live = project.links.find((link) => link.kind === "live");
-          return (
-            <article
-              key={project.slug}
-              className="stack-slot"
-              data-active={index === 0 ? "" : undefined}
-              aria-labelledby={`${project.slug}-title`}
-            >
-              <div className="stack-card">
-                <PointerSpot className="art-glare" />
-                <div className="stack-copy">
-                  <p className="stack-meta">
-                    <span className="stack-num tnum" aria-hidden="true">
-                      {String(index + 1).padStart(2, "0")}
+          const frame = (
+            <DeckShot slug={project.slug}>
+              <ProjectFrame project={project} />
+            </DeckShot>
+          );
+          return {
+            title: project.title,
+            mobile: project.category === "Mobile application",
+            developing: project.status === "In development",
+            thumbnail: image ? (
+              <Image
+                src={thumbnailSource(image.src)}
+                alt=""
+                width={112}
+                height={72}
+                className={media ? undefined : "slide-icon"}
+              />
+            ) : null,
+            tile: (
+              <SmartLink
+                key={project.slug}
+                className="work-tile"
+                href={`/work/${project.slug}`}
+                ariaLabel={`View the ${project.title} case study`}
+                transitionTypes={[PROJECT_OPEN]}
+                scroll={false}
+              >
+                {frame}
+                <span className="tile-caption">
+                  <span>
+                    <span className="tile-meta">
+                      {project.category} · {project.date.slice(0, 4)}
                     </span>
-                    <span className="stack-category">{project.category}</span>
-                    <span className="tnum">{project.date.slice(0, 4)}</span>
-                    {project.status === "In development" ? (
-                      <span>{project.status}</span>
+                    <strong>{project.title}</strong>
+                  </span>
+                  <span className="tile-arrow">
+                    <ArrowIcon />
+                  </span>
+                </span>
+              </SmartLink>
+            ),
+            slide: (
+              <article
+                key={project.slug}
+                className="stack-slot"
+                data-active={index === 0 ? "" : undefined}
+                aria-labelledby={`${project.slug}-title`}
+              >
+                <div className="stack-card">
+                  <PointerSpot className="art-glare" />
+                  <div className="stack-copy">
+                    <p className="stack-meta">
+                      <span className="stack-num tnum" aria-hidden="true">
+                        {String(index + 1).padStart(2, "0")}
+                      </span>
+                      <span className="stack-category">{project.category}</span>
+                      <span className="tnum">{project.date.slice(0, 4)}</span>
+                      {project.status === "In development" ? <span>{project.status}</span> : null}
+                    </p>
+                    <h3 id={`${project.slug}-title`}>{project.title}</h3>
+                    <p className="stack-summary">{project.summary}</p>
+                    {project.metrics.length > 0 ? (
+                      <ul className="stack-metrics" aria-label={`${project.title} outcomes`}>
+                        {project.metrics.slice(0, 2).map((metric) => (
+                          <li key={metric.label}>
+                            <strong>{metric.value}</strong>
+                            <span>{metric.label}</span>
+                          </li>
+                        ))}
+                      </ul>
                     ) : null}
-                  </p>
-                  <h3 id={`${project.slug}-title`}>{project.title}</h3>
-                  <p className="stack-summary">{project.summary}</p>
-                  {project.metrics.length > 0 ? (
-                    <ul className="stack-metrics" aria-label={`${project.title} outcomes`}>
-                      {project.metrics.slice(0, 2).map((metric) => (
-                        <li key={metric.label}>
-                          <strong>{metric.value}</strong>
-                          <span>{metric.label}</span>
-                        </li>
+                    <ul className="stack-tags" aria-label={`${project.title} stack`}>
+                      {project.techStack.slice(0, 4).map((technology) => (
+                        <li key={technology}>{technology}</li>
                       ))}
                     </ul>
-                  ) : null}
-                  <ul className="stack-tags" aria-label={`${project.title} stack`}>
-                    {project.techStack.slice(0, 4).map((technology) => (
-                      <li key={technology}>{technology}</li>
-                    ))}
-                  </ul>
-                  <div className="stack-actions">
-                    <SmartLink
-                      className="btn btn-primary stack-cta"
-                      href={`/work/${project.slug}`}
-                      arrow
-                      ariaLabel={`Open the ${project.title} case study`}
-                      transitionTypes={[PROJECT_OPEN]}
-                      scroll={false}
-                    >
-                      View case study
-                    </SmartLink>
-                    {live ? (
+                    <div className="stack-actions">
                       <SmartLink
-                        className="text-link stack-live"
-                        href={live.href}
-                        external
+                        className="btn btn-primary stack-cta"
+                        href={`/work/${project.slug}`}
                         arrow
-                        ariaLabel={`${live.label} (opens in a new tab)`}
+                        ariaLabel={`Open the ${project.title} case study`}
+                        transitionTypes={[PROJECT_OPEN]}
+                        scroll={false}
                       >
-                        Visit live site
+                        View case study
                       </SmartLink>
-                    ) : null}
+                      {live ? (
+                        <SmartLink
+                          className="text-link stack-live"
+                          href={live.href}
+                          external
+                          arrow
+                          ariaLabel={`${live.label} (opens in a new tab)`}
+                        >
+                          Visit live site
+                        </SmartLink>
+                      ) : null}
+                    </div>
+                  </div>
+                  <div className="slide-mount" aria-hidden="true">
+                    {frame}
+                    <div className="slide-edge">
+                      <span>{String(index + 1).padStart(2, "0")}</span>
+                      <span>{project.title}</span>
+                      <i />
+                    </div>
                   </div>
                 </div>
-                <div className="slide-mount" aria-hidden="true">
-                  <DeckShot slug={project.slug}>
-                    <ProjectFrame project={project} />
-                  </DeckShot>
-                  <div className="slide-edge">
-                    <span>{String(index + 1).padStart(2, "0")}</span>
-                    <span>{project.title}</span>
-                    <i />
-                  </div>
-                </div>
-              </div>
-            </article>
-          );
+              </article>
+            ),
+          };
         })}
-      </WorkReel>
+      />
       <Container className="work-shell">
         <div className="work-stage-footer">
-          <p className="tnum">Selected work / {featured.length} projects</p>
+          <SmartLink href="/#work" className="text-link" arrow="up">
+            Back to projects
+          </SmartLink>
           <SmartLink href="/#skills" className="text-link" arrow="down">
             Continue to skills
           </SmartLink>

@@ -30,7 +30,7 @@ const clamp = (value: number, low: number, high: number) => Math.max(low, Math.m
  * Only the artwork wraps. Navigation and page scroll have real endpoints.
  */
 function pose(mount: HTMLElement, offset: number, count: number, width: number) {
-  const depth = offset < -1 ? offset + count : offset;
+  const depth = count > 4 && offset < -1 ? offset + count : offset;
   const exit = Math.max(0, -depth);
   const back = Math.max(0, depth);
   const alpha = clamp(Math.min(4 - back, 1 - exit * 1.25), 0, 1);
@@ -92,7 +92,7 @@ export default function WorkReel({ titles, thumbnails, children }: WorkReelProps
       const trackTop = () => track.getBoundingClientRect().top + window.scrollY;
       const progress = () => clamp((window.scrollY - trackTop()) / travel(), 0, 1) * last;
       const scrollFor = (at: number) =>
-        trackTop() + (clamp(at, 0, last) / last) * travel();
+        trackTop() + (clamp(at, 0, last) / Math.max(1, last)) * travel();
       /** The stack leads and the page follows, closing any gap smoothly. */
       const lead = (next: "drag" | "glide") => {
         window.clearTimeout(idle);
@@ -356,7 +356,7 @@ export default function WorkReel({ titles, thumbnails, children }: WorkReelProps
 
     const sync = () => {
       stop?.();
-      stop = query.matches && last > 0 ? start() : null;
+      stop = query.matches && last >= 0 ? start() : null;
     };
     sync();
     query.addEventListener("change", sync);

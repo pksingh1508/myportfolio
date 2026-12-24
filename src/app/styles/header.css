@@ -200,6 +200,19 @@ html:not(.js) .site-header::before {
   }
 }
 
+/* Keep the expanding wordmark clear of search and navigation on narrow screens. */
+@media (max-width: 419px), (min-width: 768px) and (max-width: 839px) {
+  html.js .brand::before,
+  html.js .brand-name-window { display: none; }
+
+  html.js .brand:is(:hover, :focus-visible) .brand-mark {
+    border-color: var(--tint-ring);
+    background-color: var(--color-raised);
+    color: var(--color-ink);
+    box-shadow: var(--shadow-sm);
+  }
+}
+
 /* Desktop navigation: a floating glass segmented control. */
 .desktop-nav {
   display: none;
@@ -310,7 +323,7 @@ html:not(.js) .site-header::before {
 :is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .brand-mark,
 :is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .brand::before,
 :is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .menu-trigger,
-:is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .theme-toggle {
+:is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) :is(.theme-toggle, .search-trigger) {
   border-color: var(--glass-night-border);
   background-color: var(--glass-night-bg);
   box-shadow:
@@ -367,7 +380,7 @@ html:not(.js) .site-header::before {
    as the nav pill on desktop. The icon is CSS-owned: in dark mode the sun's
    rays fold away, its core swells, and a mask disc slides over it to cut the
    crescent. It needs JavaScript, so it is hidden without. */
-.theme-toggle {
+:is(.theme-toggle, .search-trigger) {
   display: inline-grid;
   flex: 0 0 auto;
   place-items: center;
@@ -390,11 +403,11 @@ html:not(.js) .site-header::before {
     transform var(--dur-press) var(--ease-press);
 }
 
-html:not(.js) .theme-toggle {
+html:not(.js) :is(.theme-toggle, .search-trigger) {
   display: none;
 }
 
-.theme-toggle:active {
+:is(.theme-toggle, .search-trigger):active {
   transform: scale(0.92);
 }
 
@@ -442,11 +455,11 @@ html:not(.js) .theme-toggle {
 }
 
 @media (hover: hover) and (pointer: fine) {
-  .theme-toggle:hover {
+  :is(.theme-toggle, .search-trigger):hover {
     border-color: var(--color-line-strong);
   }
 
-  :is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) .theme-toggle:hover {
+  :is(.site-header[data-theme="dark"], [data-mode="dark"] .site-header) :is(.theme-toggle, .search-trigger):hover {
     border-color: rgb(255 255 255 / 0.22);
   }
 
@@ -461,7 +474,7 @@ html:not(.js) .theme-toggle {
 
 /* Desktop: match the pill (44px links + 4px padding + 1px border). */
 @media (min-width: 768px) {
-  .theme-toggle {
+  :is(.theme-toggle, .search-trigger) {
     width: 54px;
     height: 54px;
   }
