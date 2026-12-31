@@ -89,8 +89,8 @@
 
 /* Both snapshots stay registered to the page. Only the dark one is
    masked. The transparent layer above it carries the wet edge highlights. */
-:root[data-theme-switch]::view-transition-old(root),
-:root[data-theme-switch]::view-transition-new(root) {
+:is([data-theme-switch], [data-ink-flow] > body)::view-transition-old(root),
+:is([data-theme-switch], [data-ink-flow] > body)::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
 }
@@ -103,46 +103,102 @@
   view-transition-name: ink-rim;
 }
 
-:root[data-theme-switch]::view-transition-group(ink-rim) {
+:is([data-theme-switch], [data-ink-flow] > body)::view-transition-group(ink-rim) {
   z-index: 100;
   background: url("/images/theme/rim.webp") no-repeat;
 }
 
-:root[data-theme-switch]::view-transition-old(ink-rim),
-:root[data-theme-switch]::view-transition-new(ink-rim) {
+:is([data-theme-switch], [data-ink-flow] > body)::view-transition-old(ink-rim),
+:is([data-theme-switch], [data-ink-flow] > body)::view-transition-new(ink-rim) {
   animation: none;
 }
 
-:root[data-theme-switch="dark"]::view-transition-new(root),
-:root[data-theme-switch="light"]::view-transition-old(root) {
+:is([data-theme-switch="dark"], [data-theme-switch="dark"] > body)::view-transition-new(root),
+:is([data-theme-switch="light"], [data-theme-switch="light"] > body)::view-transition-old(root) {
   z-index: 1;
   mask-image: url("/images/theme/ink.webp");
   mask-repeat: no-repeat;
 }
 
-:root[data-theme-switch="dark"]::view-transition-new(root),
-:root[data-theme-switch="dark"]::view-transition-group(ink-rim) {
-  animation: ink-spread 1900ms cubic-bezier(.38, .19, .78, .44) both;
+/* Browsers cap the height of a scoped snapshot. Start the body capture
+   at the viewport and offset its first flex item by the same amount, so
+   content, sticky sections and the document scroll range stay in place. */
+:root[data-ink-flow] {
+  background: var(--color-paper);
 }
 
-:root[data-theme-switch="light"]::view-transition-old(root),
-:root[data-theme-switch="light"]::view-transition-group(ink-rim) {
-  animation: ink-spread 1450ms cubic-bezier(.38, .19, .78, .44) reverse both;
+:root[data-ink-flow] body {
+  position: relative;
+  isolation: isolate;
+  margin-top: var(--ink-scroll);
+  overflow: clip;
+}
+
+:root[data-ink-flow] body::before {
+  content: "";
+  flex: none;
+  margin-top: calc(-1 * var(--ink-scroll));
+}
+
+:root[data-ink-flow] .site-header,
+:root[data-ink-flow] .companion,
+:root[data-ink-flow] body::after {
+  position: absolute;
+  top: 0;
+}
+
+:root[data-ink-flow] body::after {
+  height: 100dvh;
+}
+
+/* Refract the composited page after the two snapshots have been painted.
+   Leave the switch itself sharp and fade out at the viewport boundary. */
+:root[data-ink-flow]::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  backdrop-filter: url("#ink-refraction");
+  mask-image:
+    radial-gradient(circle at var(--ink-source), transparent 28px, black 56px),
+    linear-gradient(to right, transparent, black 24px, black calc(100% - 24px), transparent),
+    linear-gradient(transparent, black 24px, black calc(100% - 24px), transparent);
+  mask-composite: intersect;
+}
+
+/* The mask, highlights and displacement map share a frame clock. Each frame already includes
+   the change in speed, so play them evenly in either direction. */
+@property --ink-frame {
+  syntax: "<integer>";
+  initial-value: 0;
+  inherits: false;
+}
+
+:is([data-theme-switch="dark"], [data-theme-switch="dark"] > body)::view-transition-new(root),
+:is([data-theme-switch="light"], [data-theme-switch="light"] > body)::view-transition-old(root),
+:is([data-theme-switch], [data-ink-flow] > body)::view-transition-group(ink-rim) {
+  --ink-column: mod(var(--ink-frame), 12);
+  --ink-row: round(down, var(--ink-frame) / 12, 1);
+  --ink-sheet: calc(12 * var(--ink-width)) calc(8 * var(--ink-height));
+  --ink-offset-x: calc(var(--ink-x) - var(--ink-column) * var(--ink-width));
+  --ink-offset-y: calc(var(--ink-y) - var(--ink-row) * var(--ink-height));
+  mask-size: var(--ink-sheet);
+  mask-position: var(--ink-offset-x) var(--ink-offset-y);
+  background-size: var(--ink-sheet);
+  background-position: var(--ink-offset-x) var(--ink-offset-y);
+  animation: ink-spread 2280ms linear both;
+}
+
+:is([data-theme-switch="light"], [data-theme-switch="light"] > body)::view-transition-old(root),
+:is([data-theme-switch="light"], [data-theme-switch="light"] > body)::view-transition-group(ink-rim) {
+  animation-duration: 1680ms;
+  animation-direction: reverse;
 }
 
 @keyframes ink-spread {
-  from {
-    mask-size: 0px 0px;
-    background-size: 0px 0px;
-    mask-position: var(--ink-x) var(--ink-y);
-    background-position: var(--ink-x) var(--ink-y);
-  }
-  to {
-    mask-size: var(--ink-size) var(--ink-size);
-    background-size: var(--ink-size) var(--ink-size);
-    mask-position: calc(var(--ink-x) - var(--ink-size) / 2) calc(var(--ink-y) - var(--ink-size) / 2);
-    background-position: calc(var(--ink-x) - var(--ink-size) / 2) calc(var(--ink-y) - var(--ink-size) / 2);
-  }
+  from { --ink-frame: 0; }
+  to { --ink-frame: 95; }
 }
 
 :root[data-theme-switch] .site-header {
@@ -153,16 +209,16 @@
   view-transition-name: theme-toggle;
 }
 
-:root[data-theme-switch]::view-transition-group(theme-toggle) {
+:is([data-theme-switch], [data-ink-flow] > body)::view-transition-group(theme-toggle) {
   z-index: 101;
   animation: none;
 }
 
-:root[data-theme-switch]::view-transition-old(theme-toggle) {
+:is([data-theme-switch], [data-ink-flow] > body)::view-transition-old(theme-toggle) {
   display: none;
 }
 
-:root[data-theme-switch]::view-transition-new(theme-toggle) {
+:is([data-theme-switch], [data-ink-flow] > body)::view-transition-new(theme-toggle) {
   animation: none;
 }
 
