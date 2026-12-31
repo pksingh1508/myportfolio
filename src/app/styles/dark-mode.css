@@ -87,17 +87,62 @@
   background: #3a3a3a;
 }
 
-/* Switching modes. ThemeToggle wraps the swap in a view transition and
-   grows the new theme as a circle from the button (WAAPI on the new root
-   snapshot); here the default cross-fade is switched off and the header
-   joins the page snapshot so it is revealed with everything else. The
-   toggle itself stays live on top, so its icon morph plays during the
-   wipe. Without view transitions, colors cross-fade instead
-   (data-theme-fade), with explicit properties only. */
+/* Both snapshots stay registered to the page. Only the dark one is
+   masked. The transparent layer above it carries the wet edge highlights. */
 :root[data-theme-switch]::view-transition-old(root),
 :root[data-theme-switch]::view-transition-new(root) {
   animation: none;
   mix-blend-mode: normal;
+}
+
+:root[data-theme-switch] body::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  view-transition-name: ink-rim;
+}
+
+:root[data-theme-switch]::view-transition-group(ink-rim) {
+  z-index: 100;
+  background: url("/images/theme/rim.webp") no-repeat;
+}
+
+:root[data-theme-switch]::view-transition-old(ink-rim),
+:root[data-theme-switch]::view-transition-new(ink-rim) {
+  animation: none;
+}
+
+:root[data-theme-switch="dark"]::view-transition-new(root),
+:root[data-theme-switch="light"]::view-transition-old(root) {
+  z-index: 1;
+  mask-image: url("/images/theme/ink.webp");
+  mask-repeat: no-repeat;
+}
+
+:root[data-theme-switch="dark"]::view-transition-new(root),
+:root[data-theme-switch="dark"]::view-transition-group(ink-rim) {
+  animation: ink-spread 1900ms cubic-bezier(.38, .19, .78, .44) both;
+}
+
+:root[data-theme-switch="light"]::view-transition-old(root),
+:root[data-theme-switch="light"]::view-transition-group(ink-rim) {
+  animation: ink-spread 1450ms cubic-bezier(.38, .19, .78, .44) reverse both;
+}
+
+@keyframes ink-spread {
+  from {
+    mask-size: 0px 0px;
+    background-size: 0px 0px;
+    mask-position: var(--ink-x) var(--ink-y);
+    background-position: var(--ink-x) var(--ink-y);
+  }
+  to {
+    mask-size: var(--ink-size) var(--ink-size);
+    background-size: var(--ink-size) var(--ink-size);
+    mask-position: calc(var(--ink-x) - var(--ink-size) / 2) calc(var(--ink-y) - var(--ink-size) / 2);
+    background-position: calc(var(--ink-x) - var(--ink-size) / 2) calc(var(--ink-y) - var(--ink-size) / 2);
+  }
 }
 
 :root[data-theme-switch] .site-header {
