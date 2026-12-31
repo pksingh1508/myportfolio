@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useId, type MouseEvent } from "react";
+import { useEffect, useId, useRef } from "react";
 import { THEME_COLORS, THEME_STORAGE_KEY, type ColorMode } from "../../lib/theme";
 import { readColorMode, useColorMode } from "../../lib/use-color-mode";
 
-/** Reveal length for the circular wipe, in milliseconds. */
-const REVEAL_MS = 540;
+// The solid center of ink.webp spans 28% of the texture. Leave a small
+// margin so the last filament and its highlight clear the far corner.
+const SOLID_RADIUS = 0.134;
 /** Cross-fade length where view transitions are unavailable. */
 const FADE_MS = 420;
 
@@ -31,13 +32,13 @@ function storedMode(): ColorMode | null {
  * remembers an explicit choice. Until a choice exists the page follows the
  * system preference live.
  *
- * Motion: with the View Transitions API the new theme spreads from the
- * button as a growing circle over a frozen snapshot of the old one; without
- * it, colors cross-fade briefly. Reduced motion swaps instantly. The icon
- * morph (sun to crescent) is CSS keyed off <html data-mode>, and the button
- * stays live above the wipe so the morph plays while the circle grows.
+ * The dark snapshot always sits on top. The same ink mask spreads
+ * from the switch on the way in and drains back into it on the way out.
  */
 export default function ThemeToggle() {
+  const inkReady = useRef(false);
+  const fadeTimer = useRef<number | undefined>(undefined);
+  const active = useRef<{ transition: ViewTransition; target: ColorMode } | null>(null);
   const maskId = useId();
   // The server cannot know the mode; render "unknown" there and on the
   // hydration pass, then read the real value.
@@ -45,69 +46,122 @@ export default function ThemeToggle() {
 
   useEffect(() => {
     applyMode(readColorMode());
+    const motion = window.matchMedia("(prefers-reduced-motion: no-preference)");
+    const { connection } = navigator as { connection?: { saveData?: boolean } };
+    if (
+      typeof document.startViewTransition === "function" &&
+      motion.matches &&
+      !connection?.saveData &&
+      CSS.supports("mask-size", "cover")
+    ) {
+      // Don't hold up the first click on a slow connection or a failed asset.
+      const textures = ["ink", "rim"].map((name) => {
+        const image = new Image();
+        image.fetchPriority = "low";
+        image.src = `/images/theme/${name}.webp`;
+        return image.decode();
+      });
+      void Promise.all(textures).then(
+        () => { inkReady.current = true; },
+        () => { /* Keep the color fade if either texture is unavailable. */ },
+      );
+    }
     const system = window.matchMedia("(prefers-color-scheme: dark)");
     const onSystemChange = (event: MediaQueryListEvent) => {
       if (storedMode()) return;
       applyMode(event.matches ? "dark" : "light");
     };
     system.addEventListener("change", onSystemChange);
-    return () => system.removeEventListener("change", onSystemChange);
+    return () => {
+      window.clearTimeout(fadeTimer.current);
+      delete document.documentElement.dataset.themeFade;
+      system.removeEventListener("change", onSystemChange);
+      active.current?.transition.skipTransition();
+    };
   }, []);
 
-  const toggle = (event: MouseEvent<HTMLButtonElement>) => {
-    const next: ColorMode = readColorMode() === "dark" ? "light" : "dark";
+  const toggle = (button: HTMLButtonElement, pointer: boolean) => {
+    const root = document.documentElement;
+    window.clearTimeout(fadeTimer.current);
+    delete root.dataset.themeFade;
+    const running = active.current;
+    const current = running?.target ?? readColorMode();
+    const next: ColorMode = current === "dark" ? "light" : "dark";
     try {
       localStorage.setItem(THEME_STORAGE_KEY, next);
     } catch {
       /* The switch still works for this visit. */
     }
 
-    const root = document.documentElement;
     const reduced = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-    if (reduced) {
+    // Keep both snapshots intact while retracing a partially drawn spill.
+    // The live page catches up to the final choice when the mask settles.
+    if (running && !reduced && pointer) {
+      const layers = document.getAnimations().filter(
+        (animation) =>
+          animation instanceof CSSAnimation &&
+          animation.animationName === "ink-spread" &&
+          animation.playState === "running",
+      );
+      if (layers.length) {
+        running.target = next;
+        layers.forEach((layer) => layer.reverse());
+        return;
+      }
+    }
+
+    if (running || reduced || !pointer) {
+      active.current?.transition.skipTransition();
+      active.current = null;
       applyMode(next);
       return;
     }
 
-    if (typeof document.startViewTransition !== "function") {
+    if (!inkReady.current) {
       root.dataset.themeFade = "";
       applyMode(next);
-      window.setTimeout(() => delete root.dataset.themeFade, FADE_MS);
+      fadeTimer.current = window.setTimeout(() => delete root.dataset.themeFade, FADE_MS);
       return;
     }
 
-    // Grow from the button's center (keyboard activation has no pointer
-    // position) to the farthest viewport corner.
-    const rect = event.currentTarget.getBoundingClientRect();
+    const rect = button.getBoundingClientRect();
     const x = rect.left + rect.width / 2;
     const y = rect.top + rect.height / 2;
     const radius = Math.hypot(
       Math.max(x, window.innerWidth - x),
       Math.max(y, window.innerHeight - y),
     );
-    root.dataset.themeSwitch = "";
-    const transition = document.startViewTransition(() => applyMode(next));
-    transition.ready
-      .then(() => {
-        root.animate(
-          {
-            clipPath: [
-              `circle(0px at ${x}px ${y}px)`,
-              `circle(${radius}px at ${x}px ${y}px)`,
-            ],
-          },
-          {
-            duration: REVEAL_MS,
-            easing: "cubic-bezier(0.65, 0, 0.35, 1)",
-            pseudoElement: "::view-transition-new(root)",
-          },
-        );
-      })
-      .catch(() => {
-        /* Skipped transitions still applied the mode. */
-      });
+    root.style.setProperty("--ink-x", `${x}px`);
+    root.style.setProperty("--ink-y", `${y}px`);
+    root.style.setProperty("--ink-size", `${radius / SOLID_RADIUS}px`);
+    root.dataset.themeSwitch = next;
+    const transition = document.startViewTransition(() => {
+      if (active.current?.transition === transition) applyMode(next);
+    });
+    active.current = { transition, target: next };
+    // Some browsers hit-test the snapshot as <html> during a transition.
+    // Forward only pointer clicks over the original control in that case.
+    const onSnapshotClick = (click: MouseEvent) => {
+      if (
+        click.target === root && click.detail > 0 &&
+        click.clientX >= rect.left && click.clientX <= rect.right &&
+        click.clientY >= rect.top && click.clientY <= rect.bottom
+      ) {
+        toggle(button, true);
+      }
+    };
+    document.addEventListener("click", onSnapshotClick);
+    void transition.ready.catch(() => { /* The browser skipped the animation. */ });
     void transition.finished.finally(() => {
+      document.removeEventListener("click", onSnapshotClick);
+      const pending = active.current;
+      if (pending && pending.transition !== transition) return;
+      if (pending && pending.target !== next) applyMode(pending.target);
+      active.current = null;
       delete root.dataset.themeSwitch;
+      root.style.removeProperty("--ink-x");
+      root.style.removeProperty("--ink-y");
+      root.style.removeProperty("--ink-size");
     });
   };
 
@@ -118,7 +172,7 @@ export default function ThemeToggle() {
       className="theme-toggle"
       aria-label="Dark theme"
       aria-pressed={mode === null ? undefined : dark}
-      onClick={toggle}
+      onClick={(event) => toggle(event.currentTarget, event.detail > 0)}
     >
       <svg className="theme-icon" viewBox="0 0 24 24" aria-hidden="true" focusable="false">
         <mask id={maskId}>
